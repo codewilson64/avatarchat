@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { getChatMessages, saveChatMessage } from "@/database/chatDatabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import type { LLMChatTurnResult } from "react-native-executorch";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AIChatEngine from "../ai/AIChatEngine";
 import { featuredCharacter, popularCharacters } from "../data/characters";
-import { getChatMessages, saveChatMessage } from "@/database/chatDatabase";
 import { chatMessages } from "../data/chatMessages";
 import type { ChatMessage } from "../types/chat";
 
@@ -16,6 +18,38 @@ export default function ChatScreen() {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  type AISendMessage = (
+    text: string,
+    onToken: (token: string) => void
+  ) => Promise<LLMChatTurnResult>;
+
+  const aiSendRef = useRef<AISendMessage | null>(null);
+
+  const [aiReady, setAIReady] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [aiError, setAIError] = useState<string | undefined>();
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
+  const [input, setInput] = useState("");
+
+  const handleAIReady = useCallback((send: AISendMessage | null) => {
+    aiSendRef.current = send;
+    setAIReady(!!send);
+  }, []);
+
+  const handleAIStatus = useCallback(
+    (status: {
+      ready: boolean;
+      progress: number;
+      error?: string;
+    }) => {
+      setAIReady(status.ready);
+      setDownloadProgress(status.progress);
+      setAIError(status.error);
+    },
+    []
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -57,14 +91,15 @@ export default function ChatScreen() {
     };
   }, [character.id]);
 
-  const [input, setInput] = useState("");
 
   const handleSend = async () => {
     const trimmedMessage = input.trim();
 
-    if (!trimmedMessage) return;
+    if (!trimmedMessage || isGenerating || !aiSendRef.current) {
+      return;
+    }
 
-    const newMessage: ChatMessage = {
+    const userMessage: ChatMessage = {
       id: Date.now().toString(),
       sender: "user",
       text: trimmedMessage,
@@ -76,191 +111,310 @@ export default function ChatScreen() {
     };
 
     try {
-      await saveChatMessage(character.id, newMessage);
+      setIsGenerating(true);
+      setStreamingText("");
 
-      setMessages((previous) => [...previous, newMessage]);
+      await saveChatMessage(character.id, userMessage);
+
+      setMessages((previous) => [...previous, userMessage]);
       setInput("");
+
+      let generatedText = "";
+
+      await aiSendRef.current(
+        trimmedMessage,
+        (token) => {
+          generatedText += token;
+          setStreamingText(generatedText);
+        }
+      );
+
+      const responseText = generatedText.trim();
+
+      if (!responseText) {
+        throw new Error("The model returned an empty response.");
+      }
+
+      const aiMessage: ChatMessage = {
+        id: `${Date.now()}-ai`,
+        sender: "character",
+        text: responseText,
+        time: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }),
+      };
+
+      await saveChatMessage(character.id, aiMessage);
+
+      setMessages((previous) => [...previous, aiMessage]);
+      setStreamingText("");
     } catch (error) {
-      console.error("Failed to save message:", error);
+      console.error("AI generation failed:", error);
+      setAIError(
+        error instanceof Error ? error.message : "AI generation failed."
+      );
+    } finally {
+      setIsGenerating(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={0}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons
-              name="arrow-back"
-              size={23}
-              color="#FFFFFF"
-            />
-          </Pressable>
+    <>
+      {!isLoading && (
+        <AIChatEngine
+          character={character}
+          messages={messages}
+          onReady={handleAIReady}
+          onStatus={handleAIStatus}
+        />
+      )}
 
-          <Image
-            source={character.image}
-            style={styles.avatar}
-          />
-
-          <View style={styles.headerInfo}>
-            <Text style={styles.characterName}>
-              {character.name}
-            </Text>
-
-            <View style={styles.statusContainer}>
-              <View style={styles.onlineIndicator} />
-              <Text style={styles.statusText}>Online</Text>
-            </View>
-          </View>
-
-          <Pressable
-            style={styles.headerAction}
-            onPress={() => router.push({
-              pathname: "/character/[id]",
-              params: { id: character.id },
-            })}
-          >
-            <Ionicons
-              name="person-circle-outline"
-              size={25}
-              color="#FFFFFF"
-            />
-          </Pressable>
-
-          <Pressable
-            style={styles.headerAction}
-            onPress={() => {}}
-          >
-            <Ionicons
-              name="ellipsis-vertical"
-              size={22}
-              color="#FFFFFF"
-            />
-          </Pressable>
-        </View>
-
-        {/* Messages */}
-        <ScrollView
-          style={styles.messagesArea}
-          contentContainerStyle={styles.messagesContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior="padding"
+          keyboardVerticalOffset={0}
         >
-          <View style={styles.dateSeparator}>
-            <Text style={styles.dateText}>TODAY</Text>
+          {/* Header */}
+          <View style={styles.header}>
+            <Pressable
+              style={styles.backButton}
+              onPress={() => router.back()}
+            >
+              <Ionicons
+                name="arrow-back"
+                size={23}
+                color="#FFFFFF"
+              />
+            </Pressable>
+
+            <Image
+              source={character.image}
+              style={styles.avatar}
+            />
+
+            <View style={styles.headerInfo}>
+              <Text style={styles.characterName}>
+                {character.name}
+              </Text>
+
+              <View style={styles.statusContainer}>
+                <View style={styles.onlineIndicator} />
+                <Text style={styles.statusText}>Online</Text>
+              </View>
+            </View>
+
+            <Pressable
+              style={styles.headerAction}
+              onPress={() => router.push({
+                pathname: "/character/[id]",
+                params: { id: character.id },
+              })}
+            >
+              <Ionicons
+                name="person-circle-outline"
+                size={25}
+                color="#FFFFFF"
+              />
+            </Pressable>
+
+            <Pressable
+              style={styles.headerAction}
+              onPress={() => {}}
+            >
+              <Ionicons
+                name="ellipsis-vertical"
+                size={22}
+                color="#FFFFFF"
+              />
+            </Pressable>
           </View>
 
-          {messages.map((message) => {
-            const isUser = message.sender === "user";
+          {/* Messages */}
+          <ScrollView
+            style={styles.messagesArea}
+            contentContainerStyle={styles.messagesContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.dateSeparator}>
+              <Text style={styles.dateText}>TODAY</Text>
+            </View>
 
-            return (
+            {messages.map((message) => {
+              const isUser = message.sender === "user";
+
+              return (
+                <View
+                  key={message.id}
+                  style={[
+                    styles.messageRow,
+                    isUser
+                      ? styles.userMessageRow
+                      : styles.characterMessageRow,
+                  ]}
+                >
+                  {!isUser && (
+                    <Image
+                      source={character.image}
+                      style={styles.messageAvatar}
+                    />
+                  )}
+
+                  <View
+                    style={[
+                      styles.messageContent,
+                      isUser
+                        ? styles.userMessageContent
+                        : styles.characterMessageContent,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.messageBubble,
+                        isUser
+                          ? styles.userBubble
+                          : styles.characterBubble,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.messageText,
+                          isUser
+                            ? styles.userMessageText
+                            : styles.characterMessageText,
+                        ]}
+                      >
+                        {message.text}
+                      </Text>
+                    </View>
+
+                    <Text
+                      style={[
+                        styles.messageTime,
+                        isUser && styles.userMessageTime,
+                      ]}
+                    >
+                      {message.time}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+
+            {/* Streaming AI Response */}
+            {isGenerating && (
               <View
-                key={message.id}
                 style={[
                   styles.messageRow,
-                  isUser
-                    ? styles.userMessageRow
-                    : styles.characterMessageRow,
+                  styles.characterMessageRow,
                 ]}
               >
-                {!isUser && (
-                  <Image
-                    source={character.image}
-                    style={styles.messageAvatar}
-                  />
-                )}
+                <Image
+                  source={character.image}
+                  style={styles.messageAvatar}
+                />
 
                 <View
                   style={[
                     styles.messageContent,
-                    isUser
-                      ? styles.userMessageContent
-                      : styles.characterMessageContent,
+                    styles.characterMessageContent,
                   ]}
                 >
                   <View
                     style={[
                       styles.messageBubble,
-                      isUser
-                        ? styles.userBubble
-                        : styles.characterBubble,
+                      styles.characterBubble,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.messageText,
-                        isUser
-                          ? styles.userMessageText
-                          : styles.characterMessageText,
-                      ]}
-                    >
-                      {message.text}
-                    </Text>
+                    {streamingText.length > 0 ? (
+                      <Text
+                        style={[
+                          styles.messageText,
+                          styles.characterMessageText,
+                        ]}
+                      >
+                        {streamingText}
+                      </Text>
+                    ) : (
+                      <Text
+                        style={[
+                          styles.messageText,
+                          styles.characterMessageText,
+                        ]}
+                      >
+                        {character.name} is typing...
+                      </Text>
+                    )}
                   </View>
-
-                  <Text
-                    style={[
-                      styles.messageTime,
-                      isUser && styles.userMessageTime,
-                    ]}
-                  >
-                    {message.time}
-                  </Text>
                 </View>
               </View>
-            );
-          })}
-        </ScrollView>
+            )}
+          </ScrollView>
 
-        {/* Message Input */}
-        <View style={styles.inputContainer}>
-          <Pressable
-            style={styles.emojiButton}
-            onPress={() => setInput((previous) => previous + "😊")}
-          >
-            <Ionicons
-              name="happy-outline"
-              size={24}
-              color="#A78BFA"
+          <Text style={{ color: "#FFFFFF", textAlign: "center" }}>
+            {aiError
+              ? `AI Error: ${aiError}`
+              : aiReady
+                ? "AI Ready"
+                : `Loading AI model... ${Math.round(downloadProgress)}%`}
+          </Text>
+
+          {/* Message Input */}
+          <View style={styles.inputContainer}>
+            <Pressable
+              style={styles.emojiButton}
+              onPress={() => setInput((previous) => previous + "😊")}
+            >
+              <Ionicons
+                name="happy-outline"
+                size={24}
+                color="#A78BFA"
+              />
+            </Pressable>
+
+            <TextInput
+              style={styles.textInput}
+              placeholder={
+                !aiReady
+                  ? `Loading AI model... ${Math.round(downloadProgress)}%`
+                  : isGenerating
+                    ? `${character.name} is typing...`
+                    : `Message ${character.name}...`
+              }
+              placeholderTextColor="#85809F"
+              value={input}
+              onChangeText={setInput}
+              multiline
+              maxLength={2000}
+              editable={!isLoading}
             />
-          </Pressable>
 
-          <TextInput
-            style={styles.textInput}
-            placeholder={`Message ${character.name}...`}
-            placeholderTextColor="#85809F"
-            value={input}
-            onChangeText={setInput}
-            multiline
-            maxLength={2000}
-            editable={!isLoading}
-          />
-
-          <Pressable
-            style={[
-              styles.sendButton,
-              !input.trim() && styles.sendButtonDisabled,
-            ]}
-            onPress={handleSend}
-            disabled={!input.trim() || isLoading}
-          >
-            <Ionicons
-              name="send"
-              size={19}
-              color="#FFFFFF"
-            />
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            <Pressable
+              style={[
+                styles.sendButton,
+                !input.trim() && styles.sendButtonDisabled,
+              ]}
+              onPress={handleSend}
+              disabled={
+                !input.trim() ||
+                isLoading ||
+                !aiReady ||
+                isGenerating
+              }
+            >
+              <Ionicons
+                name="send"
+                size={19}
+                color="#FFFFFF"
+              />
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </>
   );
 }
 

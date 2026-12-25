@@ -1,10 +1,10 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { clearAllConversations, getRecentChats } from "@/database/chatDatabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, Button, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { featuredCharacter, popularCharacters } from "../data/characters";
-import { getRecentChats } from "@/database/chatDatabase";
 import type { RecentChat } from "../types/chat";
 
 const allCharacters = [
@@ -16,6 +16,32 @@ export default function RecentChatsScreen() {
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+
+  const handleClearConversations = () => {
+    Alert.alert(
+      "Clear All Conversations",
+      "Are you sure you want to delete all chat history?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete All",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await clearAllConversations();
+              Alert.alert("Success", "All conversations have been deleted.");
+            } catch (error) {
+              console.error("Failed to clear conversations:", error);
+              Alert.alert("Error", "Could not delete conversations.");
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const loadRecentChats = useCallback(async () => {
     try {
@@ -129,10 +155,15 @@ export default function RecentChatsScreen() {
               router.push("/(tabs)")
             }
           >
-            <Ionicons
+            {/* <Ionicons
               name="add"
               size={25}
               color="#FFFFFF"
+            /> */}
+            <Button
+              title="Clear All"
+              color="red"
+              onPress={handleClearConversations}
             />
           </Pressable>
         </View>

@@ -84,7 +84,6 @@ export async function saveChatMessage(
   );
 }
 
-
 export async function getRecentChats(): Promise<RecentChat[]> {
   await initChatDatabase();
 
@@ -109,4 +108,14 @@ export async function getRecentChats(): Promise<RecentChat[]> {
       AND m.created_at = latest.latest_message
     ORDER BY m.created_at DESC
   `);
+}
+
+export async function clearAllConversations() {
+  await initChatDatabase();
+
+  const db = await getDatabase();
+
+  await db.runAsync("DELETE FROM chat_messages");
+
+  console.log("All conversations deleted from SQLite.");
 }
