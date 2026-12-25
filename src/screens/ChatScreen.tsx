@@ -1,4 +1,5 @@
-import { getChatMessages, saveChatMessage } from "@/database/chatDatabase";
+import { getChatMessages } from "@/database/chatDatabase";
+import { useSendMessage } from "@/hooks/useSendMessage";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,10 +20,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  type AISendMessage = (
-    text: string,
-    onToken: (token: string) => void
-  ) => Promise<LLMChatTurnResult>;
+  type AISendMessage = (text: string, onToken: (token: string) => void) => Promise<LLMChatTurnResult>;
 
   const aiSendRef = useRef<AISendMessage | null>(null);
 
@@ -50,6 +48,16 @@ export default function ChatScreen() {
     },
     []
   );
+
+  const { handleSend } = useSendMessage({
+    characterId: character.id,
+    sendAI: aiSendRef.current,
+    setMessages,
+    setInput,
+    setIsGenerating,
+    setStreamingText,
+    setAIError,
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -90,75 +98,6 @@ export default function ChatScreen() {
       isMounted = false;
     };
   }, [character.id]);
-
-
-  const handleSend = async () => {
-    const trimmedMessage = input.trim();
-
-    if (!trimmedMessage || isGenerating || !aiSendRef.current) {
-      return;
-    }
-
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      sender: "user",
-      text: trimmedMessage,
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }),
-    };
-
-    try {
-      setIsGenerating(true);
-      setStreamingText("");
-
-      await saveChatMessage(character.id, userMessage);
-
-      setMessages((previous) => [...previous, userMessage]);
-      setInput("");
-
-      let generatedText = "";
-
-      await aiSendRef.current(
-        trimmedMessage,
-        (token) => {
-          generatedText += token;
-          setStreamingText(generatedText);
-        }
-      );
-
-      const responseText = generatedText.trim();
-
-      if (!responseText) {
-        throw new Error("The model returned an empty response.");
-      }
-
-      const aiMessage: ChatMessage = {
-        id: `${Date.now()}-ai`,
-        sender: "character",
-        text: responseText,
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }),
-      };
-
-      await saveChatMessage(character.id, aiMessage);
-
-      setMessages((previous) => [...previous, aiMessage]);
-      setStreamingText("");
-    } catch (error) {
-      console.error("AI generation failed:", error);
-      setAIError(
-        error instanceof Error ? error.message : "AI generation failed."
-      );
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   return (
     <>
@@ -397,7 +336,7 @@ export default function ChatScreen() {
                 styles.sendButton,
                 !input.trim() && styles.sendButtonDisabled,
               ]}
-              onPress={handleSend}
+              onPress={() => handleSend(input, isGenerating)}
               disabled={
                 !input.trim() ||
                 isLoading ||
