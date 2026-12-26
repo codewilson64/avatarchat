@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   useLLMChatSession,
   type LLMChatTurnResult
@@ -31,6 +31,11 @@ export default function AIChatEngine({
   onReady,
   onStatus,
 }: Props) {
+
+  const startTimeRef = useRef<number | null>(null);
+  const downloadFinishedRef = useRef<number | null>(null)
+  const measurementFinishedRef = useRef(false);
+
   // Capture existing messages only when the engine is first mounted.
   const initialMessages = useMemo(
     () => [
@@ -64,42 +69,93 @@ export default function AIChatEngine({
     options
   );
 
-useEffect(() => {
-  console.log("===== EXECUTORCH STATUS =====");
-  console.log("Download progress:", session.downloadProgress);
-  console.log("Is ready:", session.isReady);
-  console.log("Has sendMessage:", !!session.sendMessage);
-  console.log("Error:", session.error);
+  useEffect(() => {
+    // Start measurement when the engine mounts.
+    if (startTimeRef.current === null) {
+      startTimeRef.current = Date.now();
 
-  onStatus({
-    ready: session.isReady,
-    progress: session.downloadProgress,
-    error: session.error?.message,
-  });
+      console.log("========== AI LOADING MEASUREMENT ==========");
+      console.log("Loading started");
+    }
 
-  if (session.isReady && session.sendMessage) {
-    const send: SendMessage = async (text, onToken) => {
-      const result = await session.sendMessage!(text, onToken);
+    // Record download completion.
+    if (
+      session.downloadProgress >= 100 &&
+      downloadFinishedRef.current === null
+    ) {
+      downloadFinishedRef.current = Date.now();
 
-      if (!result) {
-        throw new Error("AI session is not ready.");
-      }
+      const downloadTime = (downloadFinishedRef.current - startTimeRef.current) / 1000;
 
-      return result;
-    };
+      console.log(`DOWNLOAD COMPLETED: ${downloadTime.toFixed(2)} seconds`);
+    }
 
-    onReady(send);
-  } else {
-    onReady(null);
-  }
-}, [
-  session.isReady,
-  session.downloadProgress,
-  session.error,
-  session.sendMessage,
-  onReady,
-  onStatus,
-]);
+    // Record when the model is ready.
+    if (
+      session.isReady &&
+      downloadFinishedRef.current !== null &&
+      !measurementFinishedRef.current
+    ) {
+      measurementFinishedRef.current = true;
+
+      const readyTime = Date.now();
+
+      const downloadTime = (downloadFinishedRef.current - startTimeRef.current!) / 1000;
+      const initializationTime = (readyTime - downloadFinishedRef.current) / 1000;
+      const totalTime = (readyTime - startTimeRef.current!) / 1000;
+
+      console.log("========== LOADING RESULTS ==========");
+      console.log(`Download time: ${downloadTime.toFixed(2)} seconds`);
+      console.log(`Initialization time: ${initializationTime.toFixed(2)} seconds`);
+      console.log(`Total loading time: ${totalTime.toFixed(2)} seconds`);
+      console.log("=====================================");
+    }
+
+    if (session.error) {
+      console.log("AI LOADING ERROR:", session.error.message);
+    }
+  }, [
+    session.downloadProgress,
+    session.isReady,
+    session.error,
+  ]);
+
+  useEffect(() => {
+    console.log("===== EXECUTORCH STATUS =====");
+    console.log("Download progress:", session.downloadProgress);
+    console.log("Is ready:", session.isReady);
+    console.log("Has sendMessage:", !!session.sendMessage);
+    console.log("Error:", session.error);
+
+    onStatus({
+      ready: session.isReady,
+      progress: session.downloadProgress,
+      error: session.error?.message,
+    });
+
+    if (session.isReady && session.sendMessage) {
+      const send: SendMessage = async (text, onToken) => {
+        const result = await session.sendMessage!(text, onToken);
+
+        if (!result) {
+          throw new Error("AI session is not ready.");
+        }
+
+        return result;
+      };
+
+      onReady(send);
+    } else {
+      onReady(null);
+    }
+  }, [
+    session.isReady,
+    session.downloadProgress,
+    session.error,
+    session.sendMessage,
+    onReady,
+    onStatus,
+  ]);
 
   return null;
 }
