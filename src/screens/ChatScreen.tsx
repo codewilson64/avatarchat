@@ -230,14 +230,22 @@ export default function ChatScreen() {
                       </Text>
                     </View>
 
-                    <Text
-                      style={[
-                        styles.messageTime,
-                        isUser && styles.userMessageTime,
-                      ]}
-                    >
-                      {message.time}
-                    </Text>
+                    <View style={styles.messageFooter}>
+                      <Text
+                        style={[
+                          styles.messageTime,
+                          isUser && styles.userMessageTime,
+                        ]}
+                      >
+                        {message.time}
+                      </Text>
+
+                      {isUser && (
+                        <Text style={styles.messageStatus}>
+                          {message.status === "read" ? "Read" : "Pending..."}
+                        </Text>
+                      )}
+                    </View>
                   </View>
                 </View>
               );
@@ -316,13 +324,7 @@ export default function ChatScreen() {
 
             <TextInput
               style={styles.textInput}
-              placeholder={
-                !aiReady
-                  ? `Loading AI model... ${Math.round(downloadProgress)}%`
-                  : isGenerating
-                    ? `${character.name} is typing...`
-                    : `Message ${character.name}...`
-              }
+              placeholder={`Message ${character.name}...`}
               placeholderTextColor="#85809F"
               value={input}
               onChangeText={setInput}
@@ -336,13 +338,8 @@ export default function ChatScreen() {
                 styles.sendButton,
                 !input.trim() && styles.sendButtonDisabled,
               ]}
-              onPress={() => handleSend(input, isGenerating)}
-              disabled={
-                !input.trim() ||
-                isLoading ||
-                !aiReady ||
-                isGenerating
-              }
+              onPress={() => handleSend(input)}
+              disabled={!input.trim() || isLoading}
             >
               <Ionicons
                 name="send"
@@ -600,5 +597,19 @@ const styles = StyleSheet.create({
   sendButtonDisabled: {
     backgroundColor: "#49366F",
     opacity: 0.6,
+  },
+
+  messageFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 3,
+    marginTop: 4,
+  },
+
+  messageStatus: {
+    color: "#D8C5FF",
+    fontSize: 10,
+    includeFontPadding: false,
   },
 });

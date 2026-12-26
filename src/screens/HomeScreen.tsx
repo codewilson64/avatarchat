@@ -1,4 +1,4 @@
-import { featuredCharacter, popularCharacters } from "@/data/characters";
+import { popularCharacters } from "@/data/characters";
 import { Character } from "@/types/character";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -44,62 +44,6 @@ export default function DiscoverScreen() {
           <Text style={styles.subtitle}>
             Find someone interesting to talk to.
           </Text>
-        </View>
-
-        {/* Featured Character */}
-        <View style={styles.featuredCard}>
-          <Image
-            source={featuredCharacter.image}
-            style={styles.featuredImage}
-            resizeMode="cover"
-          />
-
-          {/* Only the bottom part is darkened */}
-          <View style={styles.featuredOverlay}>
-            <Text style={styles.featuredName}>{featuredCharacter.name}</Text>
-            <Text style={styles.featuredDescription}>
-              {featuredCharacter.description}
-            </Text>
-
-            <View style={styles.tagsContainer}>
-              {featuredCharacter.tags.map((tag) => (
-                <View key={tag} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-
-            <Pressable
-              style={styles.chatButton}
-              onPress={() => handleStartChat(featuredCharacter)}
-            >
-              <Ionicons
-                name="chatbubble-ellipses"
-                size={19}
-                color="#FFFFFF"
-              />
-              <Text style={styles.chatButtonText}>Start Chatting</Text>
-              <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Popular Characters */}
-        <View style={styles.sectionHeader}>
-          <View style={styles.sectionTitleContainer}>
-            <View style={styles.sectionIndicator} />
-            <Text style={styles.sectionTitle}>Popular Characters</Text>
-          </View>
-
-          <Pressable
-            onPress={() =>
-              Alert.alert("Characters", "Character discovery coming soon.")
-            }
-            style={styles.seeAllButton}
-          >
-            <Text style={styles.seeAllText}>See All</Text>
-            <Ionicons name="chevron-forward" size={17} color="#A78BFA" />
-          </Pressable>
         </View>
 
         {/* Character Grid */}
@@ -331,7 +275,7 @@ const styles = StyleSheet.create({
 
   characterCard: {
     width: "48.5%",
-    height: 185,
+    height: 265,
     borderRadius: 17,
     overflow: "hidden",
     borderWidth: 1,

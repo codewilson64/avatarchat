@@ -1,10 +1,5 @@
-import TabScreen from "../../components/TabScreen";
+import ProfileScreen from "@/screens/ProfileScreen";
 
-export default function ProfileScreen() {
-  return (
-    <TabScreen
-      title="Profile"
-      description="Manage your account and settings."
-    />
-  );
+export default function ProfileRoute() {
+  return <ProfileScreen />;
 }

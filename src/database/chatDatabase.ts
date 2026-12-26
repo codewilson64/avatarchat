@@ -21,12 +21,30 @@ export async function initChatDatabase() {
       sender TEXT NOT NULL CHECK(sender IN ('user', 'character')),
       text TEXT NOT NULL,
       time TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'read'
+        CHECK(status IN ('pending', 'read')),
       created_at INTEGER NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_chat_messages_character
     ON chat_messages(character_id, created_at);
   `);
+
+  // Migration: Add status column to existing databases.
+  const columns = await db.getAllAsync<{ name: string }>(
+    "PRAGMA table_info(chat_messages)"
+  );
+
+  const hasStatusColumn = columns.some(
+    (column) => column.name === "status"
+  );
+
+  if (!hasStatusColumn) {
+    await db.execAsync(`
+      ALTER TABLE chat_messages
+      ADD COLUMN status TEXT NOT NULL DEFAULT 'read';
+    `);
+  }
 }
 
 export async function getChatMessages(
@@ -37,25 +55,26 @@ export async function getChatMessages(
 
   const db = await getDatabase();
 
-  // Insert initial hardcoded messages if they don't exist.
+  // Insert initial messages if they don't exist.
   for (let i = 0; i < initialMessages.length; i++) {
     const message = initialMessages[i];
 
     await db.runAsync(
       `INSERT OR IGNORE INTO chat_messages
-       (id, character_id, sender, text, time, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       (id, character_id, sender, text, time, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       `${characterId}-seed-${message.id}`,
       characterId,
       message.sender,
       message.text,
       message.time,
+      message.status ?? "read",
       i + 1
     );
   }
 
   return db.getAllAsync<ChatMessage>(
-    `SELECT id, sender, text, time
+    `SELECT id, sender, text, time, status
      FROM chat_messages
      WHERE character_id = ?
      ORDER BY created_at ASC`,
@@ -73,14 +92,32 @@ export async function saveChatMessage(
 
   await db.runAsync(
     `INSERT INTO chat_messages
-     (id, character_id, sender, text, time, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+     (id, character_id, sender, text, time, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     message.id,
     characterId,
     message.sender,
     message.text,
     message.time,
+    message.status ?? "read",
     Date.now()
+  );
+}
+
+export async function updateChatMessageStatus(
+  messageId: string,
+  status: "pending" | "read"
+) {
+  await initChatDatabase();
+
+  const db = await getDatabase();
+
+  await db.runAsync(
+    `UPDATE chat_messages
+     SET status = ?
+     WHERE id = ?`,
+    status,
+    messageId
   );
 }
 

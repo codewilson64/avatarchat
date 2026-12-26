@@ -3,6 +3,7 @@ export type ChatMessage = {
   sender: "user" | "character";
   text: string;
   time: string;
+  status?: MessageStatus;
 };
 
 export type RecentChat = {
@@ -12,3 +13,5 @@ export type RecentChat = {
   time: string;
   created_at: number;
 };
+
+export type MessageStatus = "pending" | "read";
