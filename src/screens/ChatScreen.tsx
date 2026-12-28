@@ -2,11 +2,11 @@ import { getChatMessages } from "@/database/chatDatabase";
 import { useSendMessage } from "@/hooks/useSendMessage";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import type { LLMChatTurnResult } from "react-native-executorch";
 import { SafeAreaView } from "react-native-safe-area-context";
-import AIChatEngine from "../ai/AIChatEngine";
+
+import { useAI } from "@/ai/AIProvider";
 import { featuredCharacter, popularCharacters } from "../data/characters";
 import { chatMessages } from "../data/chatMessages";
 import type { ChatMessage } from "../types/chat";
@@ -19,44 +19,22 @@ export default function ChatScreen() {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [sendError, setSendError] = useState<string>();
 
-  type AISendMessage = (text: string, onToken: (token: string) => void) => Promise<LLMChatTurnResult>;
-
-  const aiSendRef = useRef<AISendMessage | null>(null);
-
-  const [aiReady, setAIReady] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState(0);
-  const [aiError, setAIError] = useState<string | undefined>();
   const [isGenerating, setIsGenerating] = useState(false);
   const [streamingText, setStreamingText] = useState("");
   const [input, setInput] = useState("");
 
-  const handleAIReady = useCallback((send: AISendMessage | null) => {
-    aiSendRef.current = send;
-    setAIReady(!!send);
-  }, []);
-
-  const handleAIStatus = useCallback(
-    (status: {
-      ready: boolean;
-      progress: number;
-      error?: string;
-    }) => {
-      setAIReady(status.ready);
-      setDownloadProgress(status.progress);
-      setAIError(status.error);
-    },
-    []
-  );
+  const { isReady: aiReady, isDownloaded, error: aiError, openChat, sendMessage } = useAI();
 
   const { handleSend } = useSendMessage({
     characterId: character.id,
-    sendAI: aiSendRef.current,
+    sendAI: aiReady ? sendMessage : null,
     setMessages,
     setInput,
     setIsGenerating,
     setStreamingText,
-    setAIError,
+    setAIError: setSendError,
   });
 
   useEffect(() => {
@@ -99,17 +77,21 @@ export default function ChatScreen() {
     };
   }, [character.id]);
 
+  useEffect(() => {
+    if (isLoading || !isDownloaded) return;
+
+    openChat(character, messages).catch((error) => {
+      console.error("Failed to initialize character session:", error);
+    });
+  }, [
+    character.id,
+    isLoading,
+    isDownloaded,
+    openChat,
+  ]);
+
   return (
     <>
-      {!isLoading && (
-        <AIChatEngine
-          character={character}
-          messages={messages}
-          onReady={handleAIReady}
-          onStatus={handleAIStatus}
-        />
-      )}
-
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <KeyboardAvoidingView
           style={styles.container}
@@ -302,11 +284,13 @@ export default function ChatScreen() {
           </ScrollView>
 
           <Text style={{ color: "#FFFFFF", textAlign: "center" }}>
-            {aiError
-              ? `AI Error: ${aiError}`
-              : aiReady
-                ? "AI Ready"
-                : `Loading AI model... ${Math.round(downloadProgress)}%`}
+            {sendError || aiError
+              ? `AI Error: ${sendError || aiError}`
+              : !isDownloaded
+                ? "Download the AI model from Discover."
+                : aiReady
+                  ? "AI Ready"
+                  : "Initializing AI model..."}
           </Text>
 
           {/* Message Input */}
@@ -339,7 +323,7 @@ export default function ChatScreen() {
                 !input.trim() && styles.sendButtonDisabled,
               ]}
               onPress={() => handleSend(input)}
-              disabled={!input.trim() || isLoading}
+              disabled={!input.trim() || isLoading || !aiReady}
             >
               <Ionicons
                 name="send"

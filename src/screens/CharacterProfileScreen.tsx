@@ -1,18 +1,21 @@
+import { useAI } from "@/ai/AIProvider";
+import AIModelDownloadModal from "@/components/AIModelDownloadModal";
+import AIModelProgressModal from "@/components/AIModelProgressModal";
 import { featuredCharacter, popularCharacters } from "@/data/characters";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  isFavorite,
-  toggleFavorite,
-} from "../database/favoriteDatabase";
+import { isFavorite, toggleFavorite } from "../database/favoriteDatabase";
 
 export default function CharacterProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const character = [featuredCharacter, ...popularCharacters].find((item) => item.id === id) ?? featuredCharacter;
+
+  const { isDownloaded, startDownload, status, downloadProgress, isDownloadStateLoaded } = useAI();
+  const [isDownloadModalVisible, setIsDownloadModalVisible] = useState(false);
 
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(true);
@@ -54,14 +57,30 @@ export default function CharacterProfileScreen() {
     }
   };
 
-  const handleStartChat = () => {
-    router.push({
-      pathname: "/chat/[id]",
-      params: { id: character.id },
-    });
+  const handleDownload = () => {
+    setIsDownloadModalVisible(false);
+
+    if (status !== "downloading") {
+      startDownload();
+      router.back();
+    }
   };
 
-  
+  const handleStartChat = () => {
+    // Wait until the saved download state is restored.
+    if (!isDownloadStateLoaded) return;
+
+    if (isDownloaded) {
+      router.push({
+        pathname: "/chat/[id]",
+        params: { id: character.id },
+      });
+      return;
+    }
+
+    setIsDownloadModalVisible(true);
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.container}>
@@ -196,6 +215,20 @@ export default function CharacterProfileScreen() {
             </Text>
           </Pressable>
         </View>
+
+        {status === "downloading" ? (
+          <AIModelProgressModal
+            visible={isDownloadModalVisible}
+            progress={downloadProgress}
+            onClose={() => setIsDownloadModalVisible(false)}
+          />
+        ) : (
+          <AIModelDownloadModal
+            visible={isDownloadModalVisible}
+            onDownload={handleDownload}
+            onClose={() => setIsDownloadModalVisible(false)}
+          />
+        )}
       </View>
     </SafeAreaView>
   );

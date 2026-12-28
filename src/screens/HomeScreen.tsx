@@ -1,17 +1,40 @@
+import { useAI } from "@/ai/AIProvider";
+import AIModelDownloadModal from "@/components/AIModelDownloadModal";
+import AIModelProgressButton from "@/components/AIModelProgressButton";
+import AIModelProgressModal from "@/components/AIModelProgressModal";
 import { popularCharacters } from "@/data/characters";
 import { Character } from "@/types/character";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function DiscoverScreen() {
+  const { startDownload, downloadProgress, status, isDownloaded } = useAI();
+
+  const [showDownloadModal, setShowDownloadModal] = useState(true);
+  const [showProgressModal, setShowProgressModal] = useState(false);
+
+  const handleDownload = () => {
+    startDownload();
+    setShowDownloadModal(false);
+  };
+
   const handleStartChat = (character: Character) => {
     router.push({
       pathname: "/character/[id]",
       params: { id: character.id },
     });
   };
+
+  useEffect(() => {
+    if (!isDownloaded && status !== "downloading") {
+      setShowDownloadModal(true);
+    } else {
+      setShowDownloadModal(false);
+    }
+  }, [isDownloaded, status]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -28,14 +51,14 @@ export default function DiscoverScreen() {
             </Text>
           </View>
 
-          <Pressable
-            style={styles.profileButton}
-            onPress={() =>
-              Alert.alert("Profile", "Profile screen coming soon.")
-            }
-          >
-            <Ionicons name="person" size={20} color="#FFFFFF" />
-          </Pressable>
+          <View style={styles.headerActions}>
+            {status === "downloading" && (
+              <AIModelProgressButton
+                progress={downloadProgress}
+                onPress={() => setShowProgressModal(true)}
+              />
+            )}
+          </View>
         </View>
 
         {/* Page Heading */}
@@ -79,11 +102,28 @@ export default function DiscoverScreen() {
 
         <View style={styles.bottomSpacing} />
       </ScrollView>
+
+      <AIModelDownloadModal
+        visible={showDownloadModal}
+        onDownload={handleDownload}
+        onClose={() => setShowDownloadModal(false)}
+      />
+
+      <AIModelProgressModal
+        visible={showProgressModal}
+        progress={downloadProgress}
+        onClose={() => setShowProgressModal(false)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 10,
+},
   safeArea: {
     flex: 1,
     backgroundColor: "#0B0B24",

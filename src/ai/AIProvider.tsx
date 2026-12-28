@@ -1,134 +1,260 @@
-import React, {
-    createContext,
-    useCallback,
-    useContext,
-    useMemo,
-    useRef,
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
 } from "react";
 
-import { useLLMChatSession, type LLMChatTurnResult } from "react-native-executorch";
+import {
+  createLLMChatSession,
+  useResourceDownload,
+  type LLMChatSession,
+  type LLMChatTurnResult,
+} from "react-native-executorch";
+
+import type { Character } from "@/types/character";
+import type { ChatMessage } from "@/types/chat";
 
 import { CHAT_MODEL, GENERATION_CONFIG } from "./modelConfig";
 import { createCharacterSystemPrompt } from "./prompts";
 
-import type { Character } from "../types/character";
-import type { ChatMessage } from "../types/chat";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+type AIStatus =
+  | "idle"
+  | "downloading"
+  | "downloaded"
+  | "initializing"
+  | "ready"
+  | "error";
+
+type SendMessage = (
+  text: string,
+  onToken: (token: string) => void
+) => Promise<LLMChatTurnResult>;
 
 type AIContextType = {
-  isReady: boolean;
+  status: AIStatus;
   downloadProgress: number;
-  error?: string;
-  sendCharacterMessage: (
+  isDownloaded: boolean;
+  isReady: boolean;
+  isDownloadStateLoaded: boolean;
+  error: string | undefined;
+
+  startDownload: () => void;
+
+  openChat: (
     character: Character,
-    history: ChatMessage[],
-    text: string,
-    onToken: (token: string) => void
-  ) => Promise<LLMChatTurnResult>;
+    messages: ChatMessage[]
+  ) => Promise<void>;
+
+  sendMessage: SendMessage;
 };
 
 const AIContext = createContext<AIContextType | null>(null);
+const AI_MODEL_DOWNLOADED_KEY = "ai_model_downloaded";
 
-export function AIProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const sessionOptions = useMemo(
-    () => ({
-        initialMessages: [
-        {
-            role: "system" as const,
-            content:
-            "You are a conversational roleplay assistant. Follow the character instructions provided in each request. Never mix identities or conversation histories between characters.",
-        },
-        ],
-        generationConfig: GENERATION_CONFIG,
-        resetOnTurn: true,
-    }),
-    []
-    );
+export function AIProvider({ children }: { children: ReactNode }) {
+  const [downloadRequested, setDownloadRequested] = useState(false);
+  const [isDownloadStateLoaded, setIsDownloadStateLoaded] = useState(false);
 
-  const session = useLLMChatSession(CHAT_MODEL, sessionOptions);
+  const [isDownloaded, setIsDownloaded] = useState(false);
+  const [isSessionReady, setIsSessionReady] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [error, setError] = useState<string>();
 
-  const busyRef = useRef(false);
+  const sessionRef = useRef<LLMChatSession | null>(null);
+  const activeCharacterRef = useRef<string | null>(null);
+  const initializationIdRef = useRef(0);
 
-  const sendCharacterMessage = useCallback(
-    async (
-      character: Character,
-      history: ChatMessage[],
-      text: string,
-      onToken: (token: string) => void
-    ) => {
-      if (!session.isReady || !session.sendMessage) {
-        throw new Error("AI model is not ready.");
+  // This hook does nothing until downloadRequested becomes true.
+  const {
+    resource,
+    downloadProgress,
+    downloadError,
+  } = useResourceDownload(
+    downloadRequested ? CHAT_MODEL : undefined
+  );
+
+  // Start downloading when the user requests it.
+  const startDownload = useCallback(() => {
+    setError(undefined);
+    setDownloadRequested(true);
+  }, []);
+
+  // Track download completion.
+  useEffect(() => {
+    if (downloadError) {
+      setError(downloadError.message);
+      return;
+    }
+
+    if (resource) {
+      setIsDownloaded(true);
+      setError(undefined);
+
+      AsyncStorage.setItem(
+        AI_MODEL_DOWNLOADED_KEY,
+        "true"
+      ).catch((error) => {
+        console.error("Failed to save AI download state:", error);
+      });
+    }
+  }, [resource, downloadError]);
+
+  // Create a character-specific session.
+  const openChat = useCallback(
+    async (character: Character, messages: ChatMessage[]) => {
+      if (!resource) {
+        throw new Error("AI model has not been downloaded yet.");
       }
 
-      if (busyRef.current) {
-        throw new Error("The AI is currently generating another response.");
+      // Reuse the existing session for the same character.
+      if (
+        sessionRef.current &&
+        activeCharacterRef.current === character.id
+      ) {
+        return;
       }
 
-      busyRef.current = true;
+      const initializationId = ++initializationIdRef.current;
+
+      setIsInitializing(true);
+      setIsSessionReady(false);
+      setError(undefined);
+
+      // Only keep one character session in memory.
+      sessionRef.current?.dispose();
+      sessionRef.current = null;
+      activeCharacterRef.current = null;
 
       try {
-        const transcript = history
-          .slice(-12)
-          .map((message) => {
-            const speaker =
-              message.sender === "user"
-                ? "User"
-                : character.name;
+        const initialMessages = [
+          {
+            role: "system" as const,
+            content: createCharacterSystemPrompt(character),
+          },
+          ...messages.slice(-12).map((message) => ({
+            role: message.sender === "user"
+              ? ("user" as const)
+              : ("assistant" as const),
+            content: message.text,
+          })),
+        ];
 
-            return `${speaker}: ${message.text}`;
-          })
-          .join("\n");
+        const session = await createLLMChatSession(resource, {
+          initialMessages,
+          generationConfig: GENERATION_CONFIG,
+        });
 
-        const prompt = `
-            ${createCharacterSystemPrompt(character)}
-
-            PREVIOUS CONVERSATION:
-            ${transcript || "No previous conversation."}
-
-            NEW USER MESSAGE:
-            ${text}
-
-            Respond naturally as ${character.name}.
-            Do not repeat the conversation transcript.
-            `;
-
-        const result = await session.sendMessage(
-          prompt,
-          onToken
-        );
-
-        if (!result) {
-          throw new Error("AI session is not available.");
+        // Ignore a session that finished initializing after
+        // another character was selected.
+        if (initializationId !== initializationIdRef.current) {
+          session.dispose();
+          return;
         }
 
-        return result;
+        sessionRef.current = session;
+        activeCharacterRef.current = character.id;
+
+        setIsSessionReady(true);
+      } catch (err) {
+        if (initializationId === initializationIdRef.current) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to initialize AI model."
+          );
+        }
       } finally {
-        busyRef.current = false;
+        if (initializationId === initializationIdRef.current) {
+          setIsInitializing(false);
+        }
       }
     },
-    [session.isReady, session.sendMessage]
+    [resource]
   );
 
-  const value = useMemo(
-    () => ({
-      isReady: session.isReady,
-      downloadProgress: session.downloadProgress,
-      error: session.error?.message,
-      sendCharacterMessage,
-    }),
-    [
-      session.isReady,
-      session.downloadProgress,
-      session.error,
-      sendCharacterMessage,
-    ]
+  // Send a message through the active character session.
+  const sendMessage = useCallback<SendMessage>(
+    async (text, onToken) => {
+      const session = sessionRef.current;
+
+      if (!session) {
+        throw new Error("AI session is not ready.");
+      }
+
+      return await session.sendMessage(text, onToken);
+    },
+    []
   );
+
+  // Dispose native resources when the app provider unmounts.
+  useEffect(() => {
+    return () => {
+      initializationIdRef.current += 1;
+      sessionRef.current?.dispose();
+      sessionRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const restoreDownloadState = async () => {
+      try {
+        const downloaded = await AsyncStorage.getItem(
+          AI_MODEL_DOWNLOADED_KEY
+        );
+
+        if (isMounted && downloaded === "true") {
+          setDownloadRequested(true);
+        }
+      } catch (error) {
+        console.error("Failed to restore AI download state:", error);
+      } finally {
+        if (isMounted) {
+          setIsDownloadStateLoaded(true);
+        }
+      }
+    };
+
+    restoreDownloadState();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const status: AIStatus = error
+    ? "error"
+    : isSessionReady
+      ? "ready"
+      : isInitializing
+        ? "initializing"
+        : isDownloaded
+          ? "downloaded"
+          : downloadRequested
+            ? "downloading"
+            : "idle";
 
   return (
-    <AIContext.Provider value={value}>
+    <AIContext.Provider
+      value={{
+        status,
+        downloadProgress,
+        isDownloaded,
+        isReady: isSessionReady,
+        isDownloadStateLoaded,
+        error,
+        startDownload,
+        openChat,
+        sendMessage,
+      }}
+    >
       {children}
     </AIContext.Provider>
   );
