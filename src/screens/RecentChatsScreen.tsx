@@ -2,15 +2,21 @@ import { clearAllConversations, getRecentChats } from "@/database/chatDatabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Button, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Button,
+  FlatList,
+  Image,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { featuredCharacter, popularCharacters } from "../data/characters";
 import type { RecentChat } from "../types/chat";
 
-const allCharacters = [
-  featuredCharacter,
-  ...popularCharacters,
-];
+const allCharacters = [featuredCharacter, ...popularCharacters];
 
 export default function RecentChatsScreen() {
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
@@ -68,9 +74,7 @@ export default function RecentChatsScreen() {
       (item) => item.id === chat.character_id
     );
 
-    return character?.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    return character?.name.toLowerCase().includes(search.toLowerCase());
   });
 
   const formatTime = (time: string) => {
@@ -85,13 +89,11 @@ export default function RecentChatsScreen() {
     if (!character) return null;
 
     const preview =
-      item.sender === "user"
-        ? `You: ${item.text}`
-        : item.text;
+      item.sender === "user" ? `You: ${item.text}` : item.text;
 
     return (
       <Pressable
-        style={styles.chatItem}
+        className="flex-row items-center gap-[13px] border-b border-[#25213E] py-4"
         onPress={() =>
           router.push({
             pathname: "/chat/[id]",
@@ -100,28 +102,29 @@ export default function RecentChatsScreen() {
         }
       >
         {/* Avatar */}
-        <View style={styles.avatarContainer}>
+        <View className="relative">
           <Image
             source={character.image}
-            style={styles.avatar}
+            className="h-[55px] w-[55px] rounded-[28px] border-[1.5px] border-[#6845A5]"
           />
-          <View style={styles.onlineIndicator} />
+
+          <View className="absolute bottom-px right-px h-3 w-3 rounded-full border-2 border-[#0B0B24] bg-[#4ADE80]" />
         </View>
 
         {/* Conversation information */}
-        <View style={styles.chatInfo}>
-          <View style={styles.chatTopRow}>
-            <Text style={styles.characterName}>
+        <View className="flex-1 gap-[7px]">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[15px] font-bold text-white">
               {character.name}
             </Text>
 
-            <Text style={styles.chatTime}>
+            <Text className="text-[11px] text-[#85809F]">
               {formatTime(item.time)}
             </Text>
           </View>
 
           <Text
-            style={styles.messagePreview}
+            className="text-[12px] leading-[18px] text-[#A5A1C0]"
             numberOfLines={1}
           >
             {preview}
@@ -138,28 +141,24 @@ export default function RecentChatsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.container}>
+    <SafeAreaView className="flex-1 bg-[#0B0B24]" edges={["top"]}>
+      <View className="flex-1 bg-[#0B0B24] px-5">
         {/* Header */}
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between pb-[22px] pt-[15px]">
           <View>
-            <Text style={styles.title}>Messages</Text>
-            <Text style={styles.subtitle}>
+            <Text className="text-[27px] font-extrabold text-white">
+              Messages
+            </Text>
+
+            <Text className="mt-[5px] text-[13px] text-[#85809F]">
               Your conversations, all in one place.
             </Text>
           </View>
 
           <Pressable
-            style={styles.headerButton}
-            onPress={() =>
-              router.push("/(tabs)")
-            }
+            className="h-[43px] w-[43px] items-center justify-center rounded-[15px] bg-[#8246F5]"
+            onPress={() => router.push("/(tabs)")}
           >
-            {/* <Ionicons
-              name="add"
-              size={25}
-              color="#FFFFFF"
-            /> */}
             <Button
               title="Clear All"
               color="red"
@@ -168,50 +167,20 @@ export default function RecentChatsScreen() {
           </Pressable>
         </View>
 
-        {/* Search */}
-        <View style={styles.searchContainer}>
-          <Ionicons
-            name="search-outline"
-            size={21}
-            color="#85809F"
-          />
-
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search conversations..."
-            placeholderTextColor="#85809F"
-            value={search}
-            onChangeText={setSearch}
-          />
-
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")}>
-              <Ionicons
-                name="close-circle"
-                size={19}
-                color="#85809F"
-              />
-            </Pressable>
-          )}
-        </View>
-
         {/* Recent Conversations */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
+        <View className="mb-3 mt-[27px] flex-row items-center gap-[9px]">
+          <Text className="text-[16px] font-bold text-white">
             Recent Conversations
           </Text>
 
-          <Text style={styles.conversationCount}>
+          <Text className="rounded-[10px] bg-[#30205D] px-2 py-[3px] text-[11px] font-bold text-[#C4A7FF]">
             {filteredChats.length}
           </Text>
         </View>
 
         {isLoading ? (
-          <View style={styles.centerContainer}>
-            <ActivityIndicator
-              size="large"
-              color="#A78BFA"
-            />
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color="#A78BFA" />
           </View>
         ) : filteredChats.length > 0 ? (
           <FlatList
@@ -219,11 +188,11 @@ export default function RecentChatsScreen() {
             keyExtractor={(item) => item.character_id}
             renderItem={renderChatItem}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
+            contentContainerClassName="pb-[25px]"
           />
         ) : (
-          <View style={styles.emptyContainer}>
-            <View style={styles.emptyIconContainer}>
+          <View className="flex-1 items-center justify-center px-[25px] pb-[70px]">
+            <View className="mb-5 h-[85px] w-[85px] items-center justify-center rounded-[28px] bg-[#211C3D]">
               <Ionicons
                 name="chatbubbles-outline"
                 size={42}
@@ -231,13 +200,13 @@ export default function RecentChatsScreen() {
               />
             </View>
 
-            <Text style={styles.emptyTitle}>
+            <Text className="text-center text-[19px] font-bold text-white">
               {search
                 ? "No conversations found"
                 : "No conversations yet"}
             </Text>
 
-            <Text style={styles.emptyDescription}>
+            <Text className="mt-[9px] max-w-[270px] text-center text-[13px] leading-[21px] text-[#85809F]">
               {search
                 ? "Try searching for another character."
                 : "Discover interesting characters and start your first conversation!"}
@@ -245,10 +214,10 @@ export default function RecentChatsScreen() {
 
             {!search && (
               <Pressable
-                style={styles.discoverButton}
+                className="mt-[23px] flex-row items-center gap-[10px] rounded-[14px] bg-[#8246F5] px-5 py-[13px]"
                 onPress={() => router.push("/(tabs)")}
               >
-                <Text style={styles.discoverButtonText}>
+                <Text className="text-[13px] font-bold text-white">
                   Discover Characters
                 </Text>
 
@@ -265,214 +234,3 @@ export default function RecentChatsScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-  },
-
-  container: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-    paddingHorizontal: 20,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingTop: 15,
-    paddingBottom: 22,
-  },
-
-  title: {
-    color: "#FFFFFF",
-    fontSize: 27,
-    fontWeight: "800",
-  },
-
-  subtitle: {
-    color: "#85809F",
-    fontSize: 13,
-    marginTop: 5,
-  },
-
-  headerButton: {
-    width: 43,
-    height: 43,
-    borderRadius: 15,
-    backgroundColor: "#8246F5",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  // Search
-  searchContainer: {
-    height: 50,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    paddingHorizontal: 15,
-    borderRadius: 15,
-    backgroundColor: "#17152F",
-    borderWidth: 1,
-    borderColor: "#302653",
-  },
-
-  searchInput: {
-    flex: 1,
-    color: "#FFFFFF",
-    fontSize: 13,
-  },
-
-  // Section
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    marginTop: 27,
-    marginBottom: 12,
-  },
-
-  sectionTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-  conversationCount: {
-    color: "#C4A7FF",
-    fontSize: 11,
-    fontWeight: "700",
-    backgroundColor: "#30205D",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-
-  // Chat Item
-  listContent: {
-    paddingBottom: 25,
-  },
-
-  chatItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#25213E",
-    gap: 13,
-  },
-
-  avatarContainer: {
-    position: "relative",
-  },
-
-  avatar: {
-    width: 55,
-    height: 55,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: "#6845A5",
-  },
-
-  onlineIndicator: {
-    position: "absolute",
-    bottom: 1,
-    right: 1,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#4ADE80",
-    borderWidth: 2,
-    borderColor: "#0B0B24",
-  },
-
-  chatInfo: {
-    flex: 1,
-    gap: 7,
-  },
-
-  chatTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  characterName: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
-  chatTime: {
-    color: "#85809F",
-    fontSize: 11,
-  },
-
-  messagePreview: {
-    color: "#A5A1C0",
-    fontSize: 12,
-    lineHeight: 18,
-  },
-
-  // Loading and Empty State
-  centerContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 25,
-    paddingBottom: 70,
-  },
-
-  emptyIconContainer: {
-    width: 85,
-    height: 85,
-    borderRadius: 28,
-    backgroundColor: "#211C3D",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-
-  emptyTitle: {
-    color: "#FFFFFF",
-    fontSize: 19,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-
-  emptyDescription: {
-    color: "#85809F",
-    fontSize: 13,
-    lineHeight: 21,
-    textAlign: "center",
-    marginTop: 9,
-    maxWidth: 270,
-  },
-
-  discoverButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: "#8246F5",
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    borderRadius: 14,
-    marginTop: 23,
-  },
-
-  discoverButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-});

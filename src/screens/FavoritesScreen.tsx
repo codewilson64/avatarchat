@@ -1,17 +1,16 @@
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   featuredCharacter,
@@ -67,9 +66,9 @@ export default function FavoritesScreen() {
   };
 
   const renderCharacter = ({ item }: { item: Character }) => (
-    <View style={styles.characterCard}>
+    <View className="w-[48%] overflow-hidden rounded-[17px] border border-[#302653] bg-[#17152F]">
       <Pressable
-        style={styles.imageContainer}
+        className="aspect-[0.85] w-full"
         onPress={() =>
           router.push({
             pathname: "/character/[id]",
@@ -79,33 +78,35 @@ export default function FavoritesScreen() {
       >
         <Image
           source={item.image}
-          style={styles.characterImage}
+          className="h-full w-full"
           resizeMode="cover"
         />
       </Pressable>
 
       <Pressable
-        style={styles.heartButton}
+        className="absolute right-[10px] top-[10px] h-[35px] w-[35px] items-center justify-center rounded-[18px] bg-[rgba(11,11,36,0.85)]"
         onPress={() => handleRemoveFavorite(item.id)}
       >
-        <Ionicons
-          name="heart"
-          size={19}
-          color="#F472B6"
-        />
+        <Ionicons name="heart" size={19} color="#F472B6" />
       </Pressable>
 
-      <View style={styles.characterInfo}>
-        <Text style={styles.characterName} numberOfLines={1}>
+      <View className="p-3">
+        <Text
+          className="text-[15px] font-bold text-white"
+          numberOfLines={1}
+        >
           {item.name}
         </Text>
 
-        <Text style={styles.characterDescription} numberOfLines={2}>
+        <Text
+          className="mt-[5px] min-h-8 text-[11px] leading-4 text-[#85809F]"
+          numberOfLines={2}
+        >
           {item.description}
         </Text>
 
         <Pressable
-          style={styles.chatButton}
+          className="mt-[10px] flex-row items-center justify-center gap-[7px] rounded-[11px] bg-[#8246F5] py-[10px]"
           onPress={() =>
             router.push({
               pathname: "/chat/[id]",
@@ -118,34 +119,41 @@ export default function FavoritesScreen() {
             size={15}
             color="#FFFFFF"
           />
-          <Text style={styles.chatButtonText}>Chat</Text>
+
+          <Text className="text-[12px] font-bold text-white">
+            Chat
+          </Text>
         </Pressable>
       </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.container}>
+    <SafeAreaView className="flex-1 bg-[#0B0B24]" edges={["top"]}>
+      <View className="flex-1 bg-[#0B0B24] px-5">
         {/* Header */}
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between pb-6 pt-[15px]">
           <View>
-            <Text style={styles.title}>Favorites</Text>
-            <Text style={styles.subtitle}>
+            <Text className="text-[27px] font-extrabold text-white">
+              Favorites
+            </Text>
+
+            <Text className="mt-[5px] text-[13px] text-[#85809F]">
               Your favorite AI companions.
             </Text>
           </View>
 
-          <View style={styles.countContainer}>
+          <View className="flex-row items-center gap-[7px] rounded-[15px] bg-[#30205D] px-[13px] py-[9px]">
             <Ionicons name="heart" size={16} color="#F472B6" />
-            <Text style={styles.countText}>
+
+            <Text className="text-[13px] font-bold text-white">
               {favoriteCharacters.length}
             </Text>
           </View>
         </View>
 
         {isLoading ? (
-          <View style={styles.centerContainer}>
+          <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#A78BFA" />
           </View>
         ) : favoriteCharacters.length > 0 ? (
@@ -154,13 +162,13 @@ export default function FavoritesScreen() {
             renderItem={renderCharacter}
             keyExtractor={(item) => item.id}
             numColumns={2}
-            columnWrapperStyle={styles.columnWrapper}
-            contentContainerStyle={styles.listContent}
+            columnWrapperClassName="mb-[15px] justify-between"
+            contentContainerClassName="pb-[25px]"
             showsVerticalScrollIndicator={false}
           />
         ) : (
-          <View style={styles.emptyContainer}>
-            <View style={styles.emptyIcon}>
+          <View className="flex-1 items-center justify-center px-[25px] pb-[70px]">
+            <View className="mb-5 h-[85px] w-[85px] items-center justify-center rounded-[28px] bg-[#211C3D]">
               <Ionicons
                 name="heart-outline"
                 size={42}
@@ -168,19 +176,19 @@ export default function FavoritesScreen() {
               />
             </View>
 
-            <Text style={styles.emptyTitle}>
+            <Text className="text-[19px] font-bold text-white">
               No Favorites Yet
             </Text>
 
-            <Text style={styles.emptyDescription}>
+            <Text className="mt-[9px] text-center text-[13px] leading-[21px] text-[#85809F]">
               Save your favorite AI companions and they'll appear here.
             </Text>
 
             <Pressable
-              style={styles.discoverButton}
+              className="mt-[23px] flex-row items-center gap-[10px] rounded-[14px] bg-[#8246F5] px-5 py-[13px]"
               onPress={() => router.push("/(tabs)")}
             >
-              <Text style={styles.discoverButtonText}>
+              <Text className="text-[13px] font-bold text-white">
                 Discover Characters
               </Text>
 
@@ -196,185 +204,3 @@ export default function FavoritesScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-  },
-
-  container: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-    paddingHorizontal: 20,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 15,
-    paddingBottom: 24,
-  },
-
-  title: {
-    color: "#FFFFFF",
-    fontSize: 27,
-    fontWeight: "800",
-  },
-
-  subtitle: {
-    color: "#85809F",
-    fontSize: 13,
-    marginTop: 5,
-  },
-
-  countContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
-    borderRadius: 15,
-    backgroundColor: "#30205D",
-  },
-
-  countText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 13,
-  },
-
-  // Grid
-  listContent: {
-    paddingBottom: 25,
-  },
-
-  columnWrapper: {
-    justifyContent: "space-between",
-    marginBottom: 15,
-  },
-
-  characterCard: {
-    width: "48%",
-    backgroundColor: "#17152F",
-    borderRadius: 17,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#302653",
-  },
-
-  imageContainer: {
-    width: "100%",
-    aspectRatio: 0.85,
-  },
-
-  characterImage: {
-    width: "100%",
-    height: "100%",
-  },
-
-  heartButton: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    width: 35,
-    height: 35,
-    borderRadius: 18,
-    backgroundColor: "rgba(11, 11, 36, 0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  characterInfo: {
-    padding: 12,
-  },
-
-  characterName: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
-  characterDescription: {
-    color: "#85809F",
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 5,
-    minHeight: 32,
-  },
-
-  chatButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    backgroundColor: "#8246F5",
-    paddingVertical: 10,
-    borderRadius: 11,
-    marginTop: 10,
-  },
-
-  chatButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-
-  // Empty state
-  centerContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 25,
-    paddingBottom: 70,
-  },
-
-  emptyIcon: {
-    width: 85,
-    height: 85,
-    borderRadius: 28,
-    backgroundColor: "#211C3D",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-
-  emptyTitle: {
-    color: "#FFFFFF",
-    fontSize: 19,
-    fontWeight: "700",
-  },
-
-  emptyDescription: {
-    color: "#85809F",
-    fontSize: 13,
-    lineHeight: 21,
-    textAlign: "center",
-    marginTop: 9,
-  },
-
-  discoverButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: "#8246F5",
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    borderRadius: 14,
-    marginTop: 23,
-  },
-
-  discoverButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-});

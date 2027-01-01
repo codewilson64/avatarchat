@@ -6,7 +6,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -132,44 +131,49 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.loadingContainer}>
+      <SafeAreaView className="flex-1 bg-[#0B0B24]">
+        <View className="flex-1 items-center justify-center gap-3">
           <ActivityIndicator size="large" color="#A78BFA" />
-          <Text style={styles.loadingText}>Loading profile...</Text>
+          <Text className="text-[13px] text-[#85809F]">
+            Loading profile...
+          </Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#0B0B24]" edges={["top"]}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerClassName="px-5 pb-[35px] pt-[25px]"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>My Profile</Text>
-          <Text style={styles.subtitle}>
+        <View className="mb-[30px]">
+          <Text className="text-[26px] font-bold text-white">
+            My Profile
+          </Text>
+
+          <Text className="mt-[6px] text-[13px] text-[#85809F]">
             Manage your personal information
           </Text>
         </View>
 
         {/* Profile Picture */}
-        <View style={styles.avatarSection}>
+        <View className="mb-8 items-center">
           <Pressable
-            style={styles.avatarContainer}
+            className="relative"
             onPress={handleChangeProfileImage}
             disabled={imageLoading}
           >
             {profile.profileImage ? (
               <Image
                 source={{ uri: profile.profileImage }}
-                style={styles.avatar}
+                className="h-28 w-28 rounded-full border-2 border-[#8246F5] bg-[#211C3D]"
               />
             ) : (
-              <View style={styles.avatar}>
+              <View className="h-28 w-28 items-center justify-center rounded-full border-2 border-[#8246F5] bg-[#211C3D]">
                 <Ionicons
                   name="person"
                   size={55}
@@ -178,7 +182,7 @@ export default function ProfileScreen() {
               </View>
             )}
 
-            <View style={styles.editIcon}>
+            <View className="absolute bottom-[2px] right-0 h-[35px] w-[35px] items-center justify-center rounded-[18px] border-[3px] border-[#0B0B24] bg-[#8246F5]">
               {imageLoading ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
@@ -191,34 +195,37 @@ export default function ProfileScreen() {
             </View>
           </Pressable>
 
-          <Text style={styles.changePhoto}>
+          <Text className="mt-[14px] text-[13px] font-semibold text-[#A78BFA]">
             Change Profile Photo
           </Text>
 
-          <Text style={styles.avatarHint}>
+          <Text className="mt-[5px] text-[11px] text-[#77728F]">
             Choose a picture that represents you
           </Text>
         </View>
 
         {/* Personal Information */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
+        <View className="mb-[25px]">
+          <View className="mb-[13px] flex-row items-center gap-[9px]">
             <Ionicons
               name="person-outline"
               size={19}
               color="#A78BFA"
             />
-            <Text style={styles.sectionTitle}>
+
+            <Text className="text-[15px] font-bold text-white">
               Personal Information
             </Text>
           </View>
 
-          <View style={styles.formCard}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Display Name</Text>
+          <View className="gap-5 rounded-[17px] border border-[#25213E] bg-[#15132F] p-[17px]">
+            <View className="gap-[9px]">
+              <Text className="text-[12px] font-semibold text-[#B8B2D1]">
+                Display Name
+              </Text>
 
               <TextInput
-                style={styles.input}
+                className="h-[49px] rounded-[11px] border border-[#30294F] bg-[#211C3D] px-[14px] text-[13px] text-white"
                 value={profile.displayName}
                 onChangeText={(value) =>
                   updateProfile("displayName", value)
@@ -228,14 +235,18 @@ export default function ProfileScreen() {
               />
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Username</Text>
+            <View className="gap-[9px]">
+              <Text className="text-[12px] font-semibold text-[#B8B2D1]">
+                Username
+              </Text>
 
-              <View style={styles.inputWithIcon}>
-                <Text style={styles.inputPrefix}>@</Text>
+              <View className="h-[49px] flex-row items-center gap-[9px] rounded-[11px] border border-[#30294F] bg-[#211C3D] px-[14px]">
+                <Text className="text-[15px] font-semibold text-[#A78BFA]">
+                  @
+                </Text>
 
                 <TextInput
-                  style={styles.usernameInput}
+                  className="flex-1 text-[13px] text-white"
                   value={profile.username}
                   onChangeText={(value) =>
                     updateProfile("username", value)
@@ -247,11 +258,13 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>About Me</Text>
+            <View className="gap-[9px]">
+              <Text className="text-[12px] font-semibold text-[#B8B2D1]">
+                About Me
+              </Text>
 
               <TextInput
-                style={styles.bioInput}
+                className="min-h-[95px] rounded-[11px] border border-[#30294F] bg-[#211C3D] px-[14px] py-3 text-[13px] text-white"
                 value={profile.bio}
                 onChangeText={(value) =>
                   updateProfile("bio", value)
@@ -263,7 +276,7 @@ export default function ProfileScreen() {
                 maxLength={150}
               />
 
-              <Text style={styles.characterCount}>
+              <Text className="-mt-[3px] text-right text-[10px] text-[#77728F]">
                 {profile.bio.length} / 150
               </Text>
             </View>
@@ -271,23 +284,26 @@ export default function ProfileScreen() {
         </View>
 
         {/* Account Information */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
+        <View className="mb-[25px]">
+          <View className="mb-[13px] flex-row items-center gap-[9px]">
             <Ionicons
               name="shield-checkmark-outline"
               size={19}
               color="#A78BFA"
             />
-            <Text style={styles.sectionTitle}>
+
+            <Text className="text-[15px] font-bold text-white">
               Account Information
             </Text>
           </View>
 
-          <View style={styles.formCard}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Email Address</Text>
+          <View className="gap-5 rounded-[17px] border border-[#25213E] bg-[#15132F] p-[17px]">
+            <View className="gap-[9px]">
+              <Text className="text-[12px] font-semibold text-[#B8B2D1]">
+                Email Address
+              </Text>
 
-              <View style={styles.inputWithIcon}>
+              <View className="h-[49px] flex-row items-center gap-[9px] rounded-[11px] border border-[#30294F] bg-[#211C3D] px-[14px]">
                 <Ionicons
                   name="mail-outline"
                   size={18}
@@ -295,7 +311,7 @@ export default function ProfileScreen() {
                 />
 
                 <TextInput
-                  style={styles.accountInput}
+                  className="flex-1 text-[13px] text-white"
                   value={profile.email}
                   onChangeText={(value) =>
                     updateProfile("email", value)
@@ -308,11 +324,13 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            <View style={styles.accountRow}>
+            <View className="flex-row items-center justify-between border-t border-[#30294F] pt-4">
               <View>
-                <Text style={styles.label}>Member Since</Text>
+                <Text className="text-[12px] font-semibold text-[#B8B2D1]">
+                  Member Since
+                </Text>
 
-                <Text style={styles.accountValue}>
+                <Text className="mt-[7px] text-[13px] text-white">
                   {new Date(profile.memberSince).toLocaleDateString(
                     "en-US",
                     {
@@ -334,10 +352,9 @@ export default function ProfileScreen() {
 
         {/* Save Button */}
         <Pressable
-          style={[
-            styles.saveButton,
-            saving && styles.saveButtonDisabled,
-          ]}
+          className={`mt-[3px] h-[53px] flex-row items-center justify-center gap-[9px] rounded-[14px] bg-[#8246F5] ${
+            saving ? "opacity-60" : ""
+          }`}
           onPress={handleSave}
           disabled={saving}
         >
@@ -350,7 +367,8 @@ export default function ProfileScreen() {
                 size={20}
                 color="#FFFFFF"
               />
-              <Text style={styles.saveButtonText}>
+
+              <Text className="text-[15px] font-bold text-white">
                 Save Profile
               </Text>
             </>
@@ -360,232 +378,3 @@ export default function ProfileScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-  },
-
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 25,
-    paddingBottom: 35,
-  },
-
-  loadingContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
-
-  loadingText: {
-    color: "#85809F",
-    fontSize: 13,
-  },
-
-  header: {
-    marginBottom: 30,
-  },
-
-  title: {
-    fontSize: 26,
-    fontWeight: "bold",
-    color: "#FFFFFF",
-  },
-
-  subtitle: {
-    fontSize: 13,
-    color: "#85809F",
-    marginTop: 6,
-  },
-
-  avatarSection: {
-    alignItems: "center",
-    marginBottom: 32,
-  },
-
-  avatarContainer: {
-    position: "relative",
-  },
-
-  avatar: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "#211C3D",
-    borderWidth: 2,
-    borderColor: "#8246F5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  editIcon: {
-    position: "absolute",
-    right: 0,
-    bottom: 2,
-    width: 35,
-    height: 35,
-    borderRadius: 18,
-    backgroundColor: "#8246F5",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#0B0B24",
-  },
-
-  changePhoto: {
-    color: "#A78BFA",
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: 14,
-  },
-
-  avatarHint: {
-    color: "#77728F",
-    fontSize: 11,
-    marginTop: 5,
-  },
-
-  section: {
-    marginBottom: 25,
-  },
-
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    marginBottom: 13,
-  },
-
-  sectionTitle: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
-  formCard: {
-    backgroundColor: "#15132F",
-    borderRadius: 17,
-    padding: 17,
-    borderWidth: 1,
-    borderColor: "#25213E",
-    gap: 20,
-  },
-
-  inputGroup: {
-    gap: 9,
-  },
-
-  label: {
-    color: "#B8B2D1",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-
-  input: {
-    height: 49,
-    backgroundColor: "#211C3D",
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    fontSize: 13,
-    color: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#30294F",
-  },
-
-  inputWithIcon: {
-    height: 49,
-    backgroundColor: "#211C3D",
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    borderWidth: 1,
-    borderColor: "#30294F",
-  },
-
-  inputPrefix: {
-    color: "#A78BFA",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-
-  usernameInput: {
-    flex: 1,
-    color: "#FFFFFF",
-    fontSize: 13,
-  },
-
-  accountInput: {
-    flex: 1,
-    color: "#FFFFFF",
-    fontSize: 13,
-  },
-
-  bioInput: {
-    minHeight: 95,
-    backgroundColor: "#211C3D",
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 13,
-    color: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#30294F",
-  },
-
-  characterCount: {
-    color: "#77728F",
-    fontSize: 10,
-    textAlign: "right",
-    marginTop: -3,
-  },
-
-  accountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#30294F",
-  },
-
-  accountValue: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    marginTop: 7,
-  },
-
-  saveButton: {
-    height: 53,
-    backgroundColor: "#8246F5",
-    borderRadius: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    marginTop: 3,
-  },
-
-  saveButtonDisabled: {
-    opacity: 0.6,
-  },
-
-  saveButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
-  footerText: {
-    color: "#77728F",
-    fontSize: 11,
-    textAlign: "center",
-    lineHeight: 17,
-    marginTop: 17,
-    paddingHorizontal: 15,
-  },
-});

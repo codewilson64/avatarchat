@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 
 type Props = {
   visible: boolean;
@@ -20,11 +20,11 @@ export default function AIModelDownloadModal({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
-        <View style={styles.modalContainer}>
+      <View className="flex-1 items-center justify-center bg-[rgba(5,4,18,0.82)] px-6">
+        <View className="w-full max-w-[400px] items-center rounded-[26px] border border-[#493274] bg-[#17112F] p-6">
           {/* AI Icon */}
-          <View style={styles.iconContainer}>
-            <View style={styles.iconGlow}>
+          <View className="mb-[22px] h-[88px] w-[88px] items-center justify-center rounded-full border border-[#7048B9] bg-[#281B4B]">
+            <View className="h-16 w-16 items-center justify-center rounded-full bg-[#382363]">
               <Ionicons
                 name="sparkles"
                 size={38}
@@ -34,19 +34,19 @@ export default function AIModelDownloadModal({
           </View>
 
           {/* Heading */}
-          <Text style={styles.title}>
+          <Text className="mb-[10px] text-center text-[23px] font-extrabold text-white">
             Meet Your AI Companions
           </Text>
 
-          <Text style={styles.description}>
+          <Text className="mb-6 text-center text-sm leading-[21px] text-[#B9B1D0]">
             To start chatting, AvatarChat needs to download
             its AI model to your device.
           </Text>
 
           {/* Information */}
-          <View style={styles.infoContainer}>
-            <View style={styles.infoItem}>
-              <View style={styles.infoIcon}>
+          <View className="mb-[26px] w-full gap-[19px]">
+            <View className="flex-row items-start gap-[13px]">
+              <View className="h-[38px] w-[38px] items-center justify-center rounded-xl bg-[#2B2048]">
                 <Ionicons
                   name="cloud-download-outline"
                   size={19}
@@ -54,18 +54,18 @@ export default function AIModelDownloadModal({
                 />
               </View>
 
-              <View style={styles.infoTextContainer}>
-                <Text style={styles.infoTitle}>
+              <View className="flex-1">
+                <Text className="mb-1 text-sm font-bold text-white">
                   One-time Download
                 </Text>
-                <Text style={styles.infoDescription}>
+                <Text className="text-xs leading-[18px] text-[#A9A1C0]">
                   Download the model once and keep it on your device.
                 </Text>
               </View>
             </View>
 
-            <View style={styles.infoItem}>
-              <View style={styles.infoIcon}>
+            <View className="flex-row items-start gap-[13px]">
+              <View className="h-[38px] w-[38px] items-center justify-center rounded-xl bg-[#2B2048]">
                 <Ionicons
                   name="wifi-outline"
                   size={19}
@@ -73,19 +73,19 @@ export default function AIModelDownloadModal({
                 />
               </View>
 
-              <View style={styles.infoTextContainer}>
-                <Text style={styles.infoTitle}>
+              <View className="flex-1">
+                <Text className="mb-1 text-sm font-bold text-white">
                   Chat Offline
                 </Text>
-                <Text style={styles.infoDescription}>
+                <Text className="text-xs leading-[18px] text-[#A9A1C0]">
                   Chat with your AI companions without an internet connection
                   after setup.
                 </Text>
               </View>
             </View>
 
-            <View style={styles.infoItem}>
-              <View style={styles.infoIcon}>
+            <View className="flex-row items-start gap-[13px]">
+              <View className="h-[38px] w-[38px] items-center justify-center rounded-xl bg-[#2B2048]">
                 <Ionicons
                   name="phone-portrait-outline"
                   size={19}
@@ -93,11 +93,11 @@ export default function AIModelDownloadModal({
                 />
               </View>
 
-              <View style={styles.infoTextContainer}>
-                <Text style={styles.infoTitle}>
+              <View className="flex-1">
+                <Text className="mb-1 text-sm font-bold text-white">
                   Runs on Your Device
                 </Text>
-                <Text style={styles.infoDescription}>
+                <Text className="text-xs leading-[18px] text-[#A9A1C0]">
                   Your conversations are processed locally.
                 </Text>
               </View>
@@ -106,7 +106,7 @@ export default function AIModelDownloadModal({
 
           {/* Download Button */}
           <Pressable
-            style={styles.downloadButton}
+            className="mb-[10px] h-[53px] w-full flex-row items-center justify-center gap-[9px] rounded-[15px] bg-[#8146E8]"
             onPress={onDownload}
           >
             <Ionicons
@@ -114,22 +114,22 @@ export default function AIModelDownloadModal({
               size={20}
               color="#FFFFFF"
             />
-            <Text style={styles.downloadButtonText}>
+            <Text className="text-[15px] font-bold text-white">
               Download AI Model
             </Text>
           </Pressable>
 
           {/* Later Button */}
           <Pressable
-            style={styles.laterButton}
+            className="h-[45px] w-full items-center justify-center"
             onPress={onClose}
           >
-            <Text style={styles.laterButtonText}>
+            <Text className="text-sm font-semibold text-[#B9A5E8]">
               Maybe Later
             </Text>
           </Pressable>
 
-          <Text style={styles.footerText}>
+          <Text className="mt-[10px] text-center text-[10px] text-[#817899]">
             We recommend using Wi-Fi for the initial download.
           </Text>
         </View>
@@ -137,137 +137,3 @@ export default function AIModelDownloadModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(5, 4, 18, 0.82)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-
-  modalContainer: {
-    width: "100%",
-    maxWidth: 400,
-    backgroundColor: "#17112F",
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: "#493274",
-    padding: 24,
-    alignItems: "center",
-  },
-
-  iconContainer: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: "#281B4B",
-    borderWidth: 1,
-    borderColor: "#7048B9",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 22,
-  },
-
-  iconGlow: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "#382363",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  title: {
-    color: "#FFFFFF",
-    fontSize: 23,
-    fontWeight: "800",
-    textAlign: "center",
-    marginBottom: 10,
-  },
-
-  description: {
-    color: "#B9B1D0",
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginBottom: 24,
-  },
-
-  infoContainer: {
-    width: "100%",
-    gap: 19,
-    marginBottom: 26,
-  },
-
-  infoItem: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 13,
-  },
-
-  infoIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: "#2B2048",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  infoTextContainer: {
-    flex: 1,
-  },
-
-  infoTitle: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-
-  infoDescription: {
-    color: "#A9A1C0",
-    fontSize: 12,
-    lineHeight: 18,
-  },
-
-  downloadButton: {
-    width: "100%",
-    height: 53,
-    borderRadius: 15,
-    backgroundColor: "#8146E8",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    marginBottom: 10,
-  },
-
-  downloadButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
-  laterButton: {
-    width: "100%",
-    height: 45,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  laterButtonText: {
-    color: "#B9A5E8",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-
-  footerText: {
-    color: "#817899",
-    fontSize: 10,
-    textAlign: "center",
-    marginTop: 10,
-  },
-});

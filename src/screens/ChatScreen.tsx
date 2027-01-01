@@ -3,7 +3,15 @@ import { useSendMessage } from "@/hooks/useSendMessage";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAI } from "@/ai/AIProvider";
@@ -14,8 +22,10 @@ import type { ChatMessage } from "../types/chat";
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const character = [featuredCharacter, ...popularCharacters].find(
-    (item) => item.id === id) ?? featuredCharacter;
+  const character =
+    [featuredCharacter, ...popularCharacters].find(
+      (item) => item.id === id
+    ) ?? featuredCharacter;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +35,13 @@ export default function ChatScreen() {
   const [streamingText, setStreamingText] = useState("");
   const [input, setInput] = useState("");
 
-  const { isReady: aiReady, isDownloaded, error: aiError, openChat, sendMessage } = useAI();
+  const {
+    isReady: aiReady,
+    isDownloaded,
+    error: aiError,
+    openChat,
+    sendMessage,
+  } = useAI();
 
   const { handleSend } = useSendMessage({
     characterId: character.id,
@@ -91,509 +107,210 @@ export default function ChatScreen() {
   ]);
 
   return (
-    <>
-      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-        <KeyboardAvoidingView
-          style={styles.container}
-          behavior="padding"
-          keyboardVerticalOffset={0}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <Pressable
-              style={styles.backButton}
-              onPress={() => router.back()}
-            >
-              <Ionicons
-                name="arrow-back"
-                size={23}
-                color="#FFFFFF"
-              />
-            </Pressable>
+    <SafeAreaView
+      className="flex-1 bg-[#0B0B24]"
+      edges={["top", "bottom"]}
+    >
+      <KeyboardAvoidingView
+        className="flex-1 bg-[#0B0B24]"
+        behavior="padding"
+        keyboardVerticalOffset={0}
+      >
+        {/* Header */}
+        <View className="h-[68px] flex-row items-center gap-3 border-b border-[#25213E] px-[15px]">
+          <Pressable
+            className="w-8 justify-center"
+            onPress={() => router.back()}
+          >
+            <Ionicons
+              name="arrow-back"
+              size={23}
+              color="#FFFFFF"
+            />
+          </Pressable>
 
+          <Pressable
+            className="flex-1 flex-row items-center gap-[10px]"
+            onPress={() =>
+              router.push({
+                pathname: "/character/[id]",
+                params: { id: character.id },
+              })
+            }
+          >
             <Image
               source={character.image}
-              style={styles.avatar}
+              className="h-[43px] w-[43px] rounded-[22px] border-[1.5px] border-[#A78BFA]"
             />
 
-            <View style={styles.headerInfo}>
-              <Text style={styles.characterName}>
+            <View className="flex-1 gap-1">
+              <Text className="text-[16px] font-bold text-white">
                 {character.name}
               </Text>
 
-              <View style={styles.statusContainer}>
-                <View style={styles.onlineIndicator} />
-                <Text style={styles.statusText}>Online</Text>
+              <View className="flex-row items-center gap-[6px]">
+                <View className="h-[7px] w-[7px] rounded-full bg-[#4ADE80]" />
+
+                <Text className="text-[11px] text-[#A5A1C0]">
+                  Online
+                </Text>
               </View>
             </View>
+          </Pressable>
+        </View>
 
-            <Pressable
-              style={styles.headerAction}
-              onPress={() => router.push({
-                pathname: "/character/[id]",
-                params: { id: character.id },
-              })}
-            >
-              <Ionicons
-                name="person-circle-outline"
-                size={25}
-                color="#FFFFFF"
-              />
-            </Pressable>
-
-            <Pressable
-              style={styles.headerAction}
-              onPress={() => {}}
-            >
-              <Ionicons
-                name="ellipsis-vertical"
-                size={22}
-                color="#FFFFFF"
-              />
-            </Pressable>
+        {/* Messages */}
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="px-4 pb-[25px] pt-[22px]"
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="mb-6 self-center rounded-[15px] bg-[#1B1935] px-[14px] py-[6px]">
+            <Text className="text-[10px] font-bold tracking-[1px] text-[#9690B4]">
+              TODAY
+            </Text>
           </View>
 
-          {/* Messages */}
-          <ScrollView
-            style={styles.messagesArea}
-            contentContainerStyle={styles.messagesContent}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.dateSeparator}>
-              <Text style={styles.dateText}>TODAY</Text>
-            </View>
+          {messages.map((message) => {
+            const isUser = message.sender === "user";
 
-            {messages.map((message) => {
-              const isUser = message.sender === "user";
-
-              return (
-                <View
-                  key={message.id}
-                  style={[
-                    styles.messageRow,
-                    isUser
-                      ? styles.userMessageRow
-                      : styles.characterMessageRow,
-                  ]}
-                >
-                  {!isUser && (
-                    <Image
-                      source={character.image}
-                      style={styles.messageAvatar}
-                    />
-                  )}
-
-                  <View
-                    style={[
-                      styles.messageContent,
-                      isUser
-                        ? styles.userMessageContent
-                        : styles.characterMessageContent,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.messageBubble,
-                        isUser
-                          ? styles.userBubble
-                          : styles.characterBubble,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.messageText,
-                          isUser
-                            ? styles.userMessageText
-                            : styles.characterMessageText,
-                        ]}
-                      >
-                        {message.text}
-                      </Text>
-                    </View>
-
-                    <View style={styles.messageFooter}>
-                      <Text
-                        style={[
-                          styles.messageTime,
-                          isUser && styles.userMessageTime,
-                        ]}
-                      >
-                        {message.time}
-                      </Text>
-
-                      {isUser && (
-                        <Text style={styles.messageStatus}>
-                          {message.status === "read" ? "Read" : "Pending..."}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
-
-            {/* Streaming AI Response */}
-            {isGenerating && (
+            return (
               <View
-                style={[
-                  styles.messageRow,
-                  styles.characterMessageRow,
-                ]}
+                key={message.id}
+                className={`mb-[17px] flex-row items-end gap-[9px] ${
+                  isUser ? "justify-end" : "justify-start"
+                }`}
               >
-                <Image
-                  source={character.image}
-                  style={styles.messageAvatar}
-                />
+                {!isUser && (
+                  <Image
+                    source={character.image}
+                    className="h-[29px] w-[29px] rounded-[15px]"
+                  />
+                )}
 
                 <View
-                  style={[
-                    styles.messageContent,
-                    styles.characterMessageContent,
-                  ]}
+                  className={`max-w-[78%] ${
+                    isUser ? "items-end" : "items-start"
+                  }`}
                 >
                   <View
-                    style={[
-                      styles.messageBubble,
-                      styles.characterBubble,
-                    ]}
+                    className={`rounded-[19px] px-[15px] py-3 ${
+                      isUser
+                        ? "rounded-br-[5px] bg-[#8246F5]"
+                        : "rounded-bl-[5px] bg-[#211C3D]"
+                    }`}
                   >
-                    {streamingText.length > 0 ? (
-                      <Text
-                        style={[
-                          styles.messageText,
-                          styles.characterMessageText,
-                        ]}
-                      >
-                        {streamingText}
-                      </Text>
-                    ) : (
-                      <Text
-                        style={[
-                          styles.messageText,
-                          styles.characterMessageText,
-                        ]}
-                      >
-                        {character.name} is typing...
+                    <Text
+                      className={`text-[14px] leading-[21px] ${
+                        isUser
+                          ? "text-white"
+                          : "text-[#EAE6F7]"
+                      }`}
+                    >
+                      {message.text}
+                    </Text>
+                  </View>
+
+                  <View className="mt-1 flex-row items-center justify-end gap-[3px]">
+                    <Text
+                      className={`mx-1 mt-[5px] text-[10px] text-[#77728F] ${
+                        isUser ? "text-right" : ""
+                      }`}
+                    >
+                      {message.time}
+                    </Text>
+
+                    {isUser && (
+                      <Text className="text-[10px] text-[#D8C5FF]">
+                        {message.status === "read"
+                          ? "Read"
+                          : "Pending..."}
                       </Text>
                     )}
                   </View>
                 </View>
               </View>
-            )}
-          </ScrollView>
+            );
+          })}
 
-          <Text style={{ color: "#FFFFFF", textAlign: "center" }}>
-            {sendError || aiError
-              ? `AI Error: ${sendError || aiError}`
-              : !isDownloaded
-                ? "Download the AI model from Discover."
-                : aiReady
-                  ? "AI Ready"
-                  : "Initializing AI model..."}
-          </Text>
-
-          {/* Message Input */}
-          <View style={styles.inputContainer}>
-            <Pressable
-              style={styles.emojiButton}
-              onPress={() => setInput((previous) => previous + "😊")}
-            >
-              <Ionicons
-                name="happy-outline"
-                size={24}
-                color="#A78BFA"
+          {/* Streaming AI Response */}
+          {isGenerating && (
+            <View className="mb-[17px] flex-row items-end gap-[9px]">
+              <Image
+                source={character.image}
+                className="h-[29px] w-[29px] rounded-[15px]"
               />
-            </Pressable>
 
-            <TextInput
-              style={styles.textInput}
-              placeholder={`Message ${character.name}...`}
-              placeholderTextColor="#85809F"
-              value={input}
-              onChangeText={setInput}
-              multiline
-              maxLength={2000}
-              editable={!isLoading}
+              <View className="max-w-[78%] items-start">
+                <View className="rounded-[19px] rounded-bl-[5px] bg-[#211C3D] px-[15px] py-3">
+                  {streamingText.length > 0 ? (
+                    <Text className="text-[14px] leading-[21px] text-[#EAE6F7]">
+                      {streamingText}
+                    </Text>
+                  ) : (
+                    <Text className="text-[14px] leading-[21px] text-[#EAE6F7]">
+                      {character.name} is typing...
+                    </Text>
+                  )}
+                </View>
+              </View>
+            </View>
+          )}
+        </ScrollView>
+
+        {/* AI Status */}
+        <Text className="text-center text-white">
+          {sendError || aiError
+            ? `AI Error: ${sendError || aiError}`
+            : !isDownloaded
+              ? "Download the AI model from Discover."
+              : aiReady
+                ? "AI Ready"
+                : "Initializing AI model..."}
+        </Text>
+
+        {/* Message Input */}
+        <View className="flex-row items-center gap-[9px] border-t border-[#25213E] bg-[#11102A] px-[13px] py-3">
+          <Pressable
+            className="w-[35px] items-center justify-center"
+            onPress={() => setInput((previous) => previous + "😊")}
+          >
+            <Ionicons
+              name="happy-outline"
+              size={24}
+              color="#A78BFA"
             />
+          </Pressable>
 
-            <Pressable
-              style={[
-                styles.sendButton,
-                !input.trim() && styles.sendButtonDisabled,
-              ]}
-              onPress={() => handleSend(input)}
-              disabled={!input.trim() || isLoading || !aiReady}
-            >
-              <Ionicons
-                name="send"
-                size={19}
-                color="#FFFFFF"
-              />
-            </Pressable>
-          </View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </>
+          <TextInput
+            className="min-h-[45px] max-h-[100px] flex-1 rounded-[23px] bg-[#211C3D] px-[17px] pb-[10px] pt-3 text-[14px] text-white"
+            placeholder={`Message ${character.name}...`}
+            placeholderTextColor="#85809F"
+            value={input}
+            onChangeText={setInput}
+            multiline
+            maxLength={2000}
+            editable={!isLoading}
+          />
+
+          <Pressable
+            className={`h-11 w-11 items-center justify-center rounded-full ${
+              !input.trim()
+                ? "bg-[#49366F] opacity-60"
+                : "bg-[#8246F5]"
+            }`}
+            onPress={() => handleSend(input)}
+            disabled={!input.trim() || isLoading || !aiReady}
+          >
+            <Ionicons
+              name="send"
+              size={19}
+              color="#FFFFFF"
+            />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-  },
-
-  container: {
-    flex: 1,
-    backgroundColor: "#0B0B24",
-  },
-
-  // Header
-  header: {
-    height: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#25213E",
-    gap: 12,
-  },
-
-  backButton: {
-    width: 32,
-    justifyContent: "center",
-  },
-
-  avatar: {
-    width: 43,
-    height: 43,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: "#A78BFA",
-  },
-
-  headerInfo: {
-    flex: 1,
-    gap: 4,
-  },
-
-  characterName: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-  statusContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-
-  onlineIndicator: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#4ADE80",
-  },
-
-  statusText: {
-    color: "#A5A1C0",
-    fontSize: 11,
-  },
-
-  headerAction: {
-    width: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  // Messages
-  messagesArea: {
-    flex: 1,
-  },
-
-  messagesContent: {
-    paddingHorizontal: 16,
-    paddingTop: 22,
-    paddingBottom: 25,
-  },
-
-  dateSeparator: {
-    alignSelf: "center",
-    backgroundColor: "#1B1935",
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 15,
-    marginBottom: 24,
-  },
-
-  dateText: {
-    color: "#9690B4",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-
-  welcomeContainer: {
-    alignItems: "center",
-    marginBottom: 28,
-    paddingHorizontal: 20,
-  },
-
-  welcomeAvatar: {
-    width: 75,
-    height: 75,
-    borderRadius: 38,
-    borderWidth: 2,
-    borderColor: "#A78BFA",
-    marginBottom: 12,
-  },
-
-  welcomeTitle: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-
-  welcomeDescription: {
-    color: "#85809F",
-    fontSize: 12,
-    textAlign: "center",
-    marginTop: 6,
-    lineHeight: 18,
-  },
-
-  messageRow: {
-    flexDirection: "row",
-    marginBottom: 17,
-    alignItems: "flex-end",
-    gap: 9,
-  },
-
-  characterMessageRow: {
-    justifyContent: "flex-start",
-  },
-
-  userMessageRow: {
-    justifyContent: "flex-end",
-  },
-
-  messageAvatar: {
-    width: 29,
-    height: 29,
-    borderRadius: 15,
-  },
-
-  messageContent: {
-    maxWidth: "78%",
-  },
-
-  userMessageContent: {
-    alignItems: "flex-end",
-  },
-
-  characterMessageContent: {
-    alignItems: "flex-start",
-  },
-
-  messageBubble: {
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderRadius: 19,
-  },
-
-  characterBubble: {
-    backgroundColor: "#211C3D",
-    borderBottomLeftRadius: 5,
-  },
-
-  userBubble: {
-    backgroundColor: "#8246F5",
-    borderBottomRightRadius: 5,
-  },
-
-  messageText: {
-    fontSize: 14,
-    lineHeight: 21,
-  },
-
-  characterMessageText: {
-    color: "#EAE6F7",
-  },
-
-  userMessageText: {
-    color: "#FFFFFF",
-  },
-
-  messageTime: {
-    color: "#77728F",
-    fontSize: 10,
-    marginTop: 5,
-    marginHorizontal: 4,
-  },
-
-  userMessageTime: {
-    textAlign: "right",
-  },
-
-  // Input
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 13,
-    paddingVertical: 12,
-    gap: 9,
-    borderTopWidth: 1,
-    borderTopColor: "#25213E",
-    backgroundColor: "#11102A",
-  },
-
-  emojiButton: {
-    width: 35,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  textInput: {
-    flex: 1,
-    maxHeight: 100,
-    minHeight: 45,
-    backgroundColor: "#211C3D",
-    borderRadius: 23,
-    paddingHorizontal: 17,
-    paddingTop: 12,
-    paddingBottom: 10,
-    color: "#FFFFFF",
-    fontSize: 14,
-  },
-
-  sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#8246F5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  sendButtonDisabled: {
-    backgroundColor: "#49366F",
-    opacity: 0.6,
-  },
-
-  messageFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 3,
-    marginTop: 4,
-  },
-
-  messageStatus: {
-    color: "#D8C5FF",
-    fontSize: 10,
-    includeFontPadding: false,
-  },
-});

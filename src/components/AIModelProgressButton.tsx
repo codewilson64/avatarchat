@@ -1,17 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 type Props = {
   progress?: number;
   onPress?: () => void;
 };
 
-export default function AIModelProgressButton({ progress = 64, onPress }: Props) {
+export default function AIModelProgressButton({
+  progress = 64,
+  onPress,
+}: Props) {
   const clampedProgress = Math.min(100, Math.max(0, progress));
 
   return (
     <Pressable
-      style={styles.container}
+      className="h-[38px] min-w-[91px] flex-row items-center justify-center gap-[7px] rounded-[20px] border border-[#65449B] bg-[#261A42] px-[11px]"
       onPress={onPress}
     >
       <Ionicons
@@ -20,54 +23,16 @@ export default function AIModelProgressButton({ progress = 64, onPress }: Props)
         color="#D8C3FF"
       />
 
-      <Text style={styles.progressText}>
+      <Text className="text-xs font-bold text-[#E9DFFF]">
         {Math.round(clampedProgress)}%
       </Text>
 
-      <View style={styles.progressTrack}>
+      <View className="h-1 w-6 overflow-hidden rounded bg-[#49365F]">
         <View
-          style={[
-            styles.progressFill,
-            { width: `${clampedProgress}%` },
-          ]}
+          className="h-full rounded bg-[#B58AFF]"
+          style={{ width: `${clampedProgress}%` }}
         />
       </View>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    height: 38,
-    minWidth: 91,
-    paddingHorizontal: 11,
-    borderRadius: 20,
-    backgroundColor: "#261A42",
-    borderWidth: 1,
-    borderColor: "#65449B",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-  },
-
-  progressText: {
-    color: "#E9DFFF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-
-  progressTrack: {
-    width: 24,
-    height: 4,
-    backgroundColor: "#49365F",
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-
-  progressFill: {
-    height: "100%",
-    backgroundColor: "#B58AFF",
-    borderRadius: 4,
-  },
-});

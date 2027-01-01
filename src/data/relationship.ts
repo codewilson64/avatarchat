@@ -1,0 +1,58 @@
+import { RelationshipLevel } from "@/types/relationship";
+
+export const RELATIONSHIP_LEVELS: RelationshipLevel[] = [
+  {
+    level: 1,
+    id: "stranger",
+    title: "Stranger",
+    description: "You're just getting to know each other.",
+    minXp: 0,
+    maxXp: 99,
+    icon: "person-outline",
+  },
+  {
+    level: 2,
+    id: "acquaintance",
+    title: "Acquaintance",
+    description: "You're becoming more familiar.",
+    minXp: 100,
+    maxXp: 299,
+    icon: "people-outline",
+  },
+  {
+    level: 3,
+    id: "friend",
+    title: "Friend",
+    description: "You've developed a comfortable friendship.",
+    minXp: 300,
+    maxXp: 599,
+    icon: "people",
+  },
+  {
+    level: 4,
+    id: "close_friend",
+    title: "Close Friend",
+    description: "You share a special connection.",
+    minXp: 600,
+    maxXp: 999,
+    icon: "heart",
+  },
+  {
+    level: 5,
+    id: "special_someone",
+    title: "Special Someone",
+    description: "You've become someone truly special.",
+    minXp: 1000,
+    maxXp: 1499,
+    icon: "heart-circle",
+  },
+  {
+    level: 6,
+    id: "soulmate",
+    title: "Soulmate",
+    description: "You've developed a deep connection.",
+    minXp: 1500,
+    maxXp: null,
+    icon: "heart",
+  },
+];

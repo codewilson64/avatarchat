@@ -1,6 +1,5 @@
-
 import { Ionicons } from "@expo/vector-icons";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 
 type Props = {
   visible: boolean;
@@ -27,13 +26,16 @@ export default function AIModelProgressModal({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
-        <View style={styles.modal}>
-          <Pressable style={styles.closeButton} onPress={onClose}>
+      <View className="flex-1 items-center justify-center bg-[rgba(5,4,18,0.82)] px-6">
+        <View className="w-full max-w-[400px] items-center rounded-[25px] border border-[#493274] bg-[#17112F] p-[25px]">
+          <Pressable
+            className="absolute right-[15px] top-[15px] z-10 p-[5px]"
+            onPress={onClose}
+          >
             <Ionicons name="close" size={22} color="#AFA5C8" />
           </Pressable>
 
-          <View style={styles.iconContainer}>
+          <View className="mb-5 mt-3 h-[76px] w-[76px] items-center justify-center rounded-full border border-[#7048B9] bg-[#2B1D4B]">
             <Ionicons
               name={
                 isComplete
@@ -45,44 +47,42 @@ export default function AIModelProgressModal({
             />
           </View>
 
-          <Text style={styles.title}>
+          <Text className="mb-[10px] text-center text-[21px] font-extrabold text-white">
             {isComplete ? "AI Model Ready!" : "Downloading AI Model"}
           </Text>
 
-          <Text style={styles.description}>
+          <Text className="mb-7 text-center text-[13px] leading-5 text-[#AFA6C9]">
             {isComplete
               ? "Your AI companions are ready! The AI model has been successfully downloaded and is stored on your device."
               : "Your AI companions are getting ready. You can continue exploring AvatarChat while the download is in progress."}
           </Text>
 
           {/* Percentage */}
-          <View style={styles.progressContainer}>
+          <View className="mb-[17px] items-center">
             <Text
-              style={[
-                styles.percentage,
-                isComplete && styles.completePercentage,
-              ]}
+              className={`text-4xl font-extrabold ${
+                isComplete ? "text-[#86E3B0]" : "text-[#C5A5FF]"
+              }`}
             >
               {Math.round(clampedProgress)}%
             </Text>
 
-            <Text style={styles.status}>
+            <Text className="mt-[3px] text-xs text-[#AFA6C9]">
               {isComplete ? "Download complete!" : "Download in progress"}
             </Text>
           </View>
 
           {/* Progress bar */}
-          <View style={styles.progressTrack}>
+          <View className="h-2 w-full overflow-hidden rounded-lg bg-[#392B50]">
             <View
-              style={[
-                styles.progressFill,
-                isComplete && styles.completeProgressFill,
-                { width: `${clampedProgress}%` },
-              ]}
+              className={`h-full rounded-lg ${
+                isComplete ? "bg-[#65C995]" : "bg-[#A779F5]"
+              }`}
+              style={{ width: `${clampedProgress}%` }}
             />
           </View>
 
-          <View style={styles.bottomInfo}>
+          <View className="mb-6 mt-[22px] w-full flex-row items-start gap-2">
             <Ionicons
               name={
                 isComplete
@@ -93,7 +93,7 @@ export default function AIModelProgressModal({
               color={isComplete ? "#86E3B0" : "#A78BFA"}
             />
 
-            <Text style={styles.bottomInfoText}>
+            <Text className="flex-1 text-[11px] leading-[17px] text-[#9F96B8]">
               {isComplete
                 ? "You can now chat with your AI companions, even offline."
                 : "Keep your internet connection active until the download is complete."}
@@ -101,13 +101,12 @@ export default function AIModelProgressModal({
           </View>
 
           <Pressable
-            style={[
-              styles.doneButton,
-              isComplete && styles.completeButton,
-            ]}
+            className={`h-[49px] w-full items-center justify-center rounded-[14px] ${
+              isComplete ? "bg-[#6842B5]" : "bg-[#7543D5]"
+            }`}
             onPress={onClose}
           >
-            <Text style={styles.doneButtonText}>
+            <Text className="text-sm font-bold text-white">
               {isComplete ? "Start Exploring" : "Continue Exploring"}
             </Text>
           </Pressable>
@@ -116,135 +115,3 @@ export default function AIModelProgressModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(5, 4, 18, 0.82)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-
-  modal: {
-    width: "100%",
-    maxWidth: 400,
-    backgroundColor: "#17112F",
-    borderRadius: 25,
-    borderWidth: 1,
-    borderColor: "#493274",
-    padding: 25,
-    alignItems: "center",
-  },
-
-  closeButton: {
-    position: "absolute",
-    top: 15,
-    right: 15,
-    padding: 5,
-    zIndex: 1,
-  },
-
-  iconContainer: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: "#2B1D4B",
-    borderWidth: 1,
-    borderColor: "#7048B9",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 12,
-    marginBottom: 20,
-  },
-
-  title: {
-    color: "#FFFFFF",
-    fontSize: 21,
-    fontWeight: "800",
-    marginBottom: 10,
-    textAlign: "center",
-  },
-
-  description: {
-    color: "#AFA6C9",
-    fontSize: 13,
-    lineHeight: 20,
-    textAlign: "center",
-    marginBottom: 28,
-  },
-
-  progressContainer: {
-    alignItems: "center",
-    marginBottom: 17,
-  },
-
-  percentage: {
-    color: "#C5A5FF",
-    fontSize: 36,
-    fontWeight: "800",
-  },
-
-  completePercentage: {
-    color: "#86E3B0",
-  },
-
-  status: {
-    color: "#AFA6C9",
-    fontSize: 12,
-    marginTop: 3,
-  },
-
-  progressTrack: {
-    width: "100%",
-    height: 8,
-    borderRadius: 8,
-    backgroundColor: "#392B50",
-    overflow: "hidden",
-  },
-
-  progressFill: {
-    height: "100%",
-    backgroundColor: "#A779F5",
-    borderRadius: 8,
-  },
-
-  completeProgressFill: {
-    backgroundColor: "#65C995",
-  },
-
-  bottomInfo: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    marginTop: 22,
-    marginBottom: 24,
-  },
-
-  bottomInfoText: {
-    flex: 1,
-    color: "#9F96B8",
-    fontSize: 11,
-    lineHeight: 17,
-  },
-
-  doneButton: {
-    width: "100%",
-    height: 49,
-    borderRadius: 14,
-    backgroundColor: "#7543D5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  completeButton: {
-    backgroundColor: "#6842B5",
-  },
-
-  doneButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-});

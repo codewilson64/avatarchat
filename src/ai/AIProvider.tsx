@@ -70,6 +70,8 @@ export function AIProvider({ children }: { children: ReactNode }) {
   const activeCharacterRef = useRef<string | null>(null);
   const initializationIdRef = useRef(0);
 
+  const initializationQueueRef = useRef<Promise<void>>(Promise.resolve());
+
   // This hook does nothing until downloadRequested becomes true.
   const {
     resource,
@@ -112,7 +114,7 @@ export function AIProvider({ children }: { children: ReactNode }) {
         throw new Error("AI model has not been downloaded yet.");
       }
 
-      // Reuse the existing session for the same character.
+      // Reuse an already initialized session.
       if (
         sessionRef.current &&
         activeCharacterRef.current === character.id
@@ -126,57 +128,71 @@ export function AIProvider({ children }: { children: ReactNode }) {
       setIsSessionReady(false);
       setError(undefined);
 
-      // Only keep one character session in memory.
-      sessionRef.current?.dispose();
-      sessionRef.current = null;
-      activeCharacterRef.current = null;
-
-      try {
-        const initialMessages = [
-          {
-            role: "system" as const,
-            content: createCharacterSystemPrompt(character),
-          },
-          ...messages.slice(-12).map((message) => ({
-            role: message.sender === "user"
-              ? ("user" as const)
-              : ("assistant" as const),
-            content: message.text,
-          })),
-        ];
-
-        const session = await createLLMChatSession(resource, {
-          initialMessages,
-          generationConfig: GENERATION_CONFIG,
-        });
-
-        // Ignore a session that finished initializing after
-        // another character was selected.
+      // Queue initialization to prevent concurrent native model loading.
+      const task = initializationQueueRef.current.then(async () => {
+        // Ignore outdated initialization requests before loading.
         if (initializationId !== initializationIdRef.current) {
-          session.dispose();
           return;
         }
 
-        sessionRef.current = session;
-        activeCharacterRef.current = character.id;
+        // Dispose the previous session before loading another.
+        sessionRef.current?.dispose();
+        sessionRef.current = null;
+        activeCharacterRef.current = null;
 
-        setIsSessionReady(true);
-      } catch (err) {
-        if (initializationId === initializationIdRef.current) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to initialize AI model."
-          );
+        try {
+          const initialMessages = [
+            {
+              role: "system" as const,
+              content: createCharacterSystemPrompt(character),
+            },
+            ...messages.slice(-12).map((message) => ({
+              role:
+                message.sender === "user"
+                  ? ("user" as const)
+                  : ("assistant" as const),
+              content: message.text,
+            })),
+          ];
+
+          const session = await createLLMChatSession(resource, {
+            initialMessages,
+            generationConfig: GENERATION_CONFIG,
+          });
+
+          // Another character may have been requested during loading.
+          if (initializationId !== initializationIdRef.current) {
+            session.dispose();
+            return;
+          }
+
+          sessionRef.current = session;
+          activeCharacterRef.current = character.id;
+
+          setIsSessionReady(true);
+        } catch (err) {
+          if (initializationId === initializationIdRef.current) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Failed to initialize AI model."
+            );
+          }
+        } finally {
+          if (initializationId === initializationIdRef.current) {
+            setIsInitializing(false);
+          }
         }
-      } finally {
-        if (initializationId === initializationIdRef.current) {
-          setIsInitializing(false);
-        }
-      }
+      });
+
+      // Keep the queue alive even if an initialization fails.
+      initializationQueueRef.current = task.catch(() => {});
+
+      await task;
     },
     [resource]
   );
+
 
   // Send a message through the active character session.
   const sendMessage = useCallback<SendMessage>(
